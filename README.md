@@ -110,7 +110,16 @@ sample records, and `sessionStorage` holds only whether the presentation is open
 Every paper, author, summary, method, and finding in the public demo is fabricated
 for interface demonstration and must not be cited as academic evidence.
 
-## Interface preview
+## Product walkthrough
+
+The walkthrough below was captured from the running Research Atlas application. It
+covers sign-in, the populated library, search, paper analysis, collection insights,
+and the product guide.
+
+![Animated walkthrough of the working Research Atlas application](docs/assets/research-atlas-walkthrough.gif)
+
+<details>
+<summary><strong>View static interface captures</strong></summary>
 
 ### Unified login and demo access
 
@@ -119,6 +128,8 @@ for interface demonstration and must not be cited as academic evidence.
 ### Populated research workspace
 
 ![Research Atlas demo workspace with synthetic papers and insights](docs/assets/demo-dashboard.png)
+
+</details>
 
 ## Architecture
 
@@ -258,7 +269,7 @@ The xUnit suite verifies that:
 
 ```text
 docs/                         Synthetic demonstration workspace and sample data
-docs/assets/                  README interface screenshots
+docs/assets/                  README walkthrough GIF and interface screenshots
 .github/workflows/            GitHub Pages deployment workflow
 Controllers/                  MVC authentication, dashboard, and PDF actions
 Data/                         EF Core context, migrations, and startup seeding
