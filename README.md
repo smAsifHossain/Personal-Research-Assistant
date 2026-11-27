@@ -2,20 +2,21 @@
 
 # Research Atlas
 
-**A polished research library and PDF-analysis workspace for organizing papers, reading progress, and recurring ideas.**
+**A full-stack research management platform for organizing papers, analyzing PDFs, and managing collaborative research workspaces.**
 
-Research Atlas presents a realistic research workflow through a public, frontend-only
-demo while retaining a complete ASP.NET Core and MySQL application for local or
-private deployment.
+Research Atlas is an ASP.NET Core and MySQL application with secure accounts,
+approval-based access, role-aware dashboards, private PDF libraries, and local
+document analysis. The frontend is being deployed publicly first as an interactive
+showcase while the complete application remains runnable through .NET or Docker.
 
 <p>
   <a href="https://smasifhossain.github.io/Personal-Research-Assistant/"><img alt="Open the Research Atlas live demo" src="https://img.shields.io/badge/Live%20demo-Open-17634a?style=flat&amp;logo=githubpages&amp;logoColor=white&amp;labelColor=102d26"></a>
   <a href="https://github.com/smAsifHossain/Personal-Research-Assistant/actions/workflows/deploy-pages.yml"><img alt="GitHub Pages deployment status" src="https://github.com/smAsifHossain/Personal-Research-Assistant/actions/workflows/deploy-pages.yml/badge.svg"></a>
   <a href="PersonalResearchAssistantV5.csproj"><img alt="ASP.NET Core on .NET 10" src="https://img.shields.io/badge/.NET-10.0-512bd4?style=flat&amp;logo=dotnet&amp;logoColor=white&amp;labelColor=231942"></a>
-  <a href="docs/"><img alt="Frontend-only public demo" src="https://img.shields.io/badge/Public%20demo-Frontend--only-c68a2b?style=flat&amp;logo=html5&amp;logoColor=white&amp;labelColor=5c3d10"></a>
+  <a href="compose.yml"><img alt="Full-stack ASP.NET Core and MySQL architecture" src="https://img.shields.io/badge/Architecture-Full--stack-c68a2b?style=flat&amp;logo=docker&amp;logoColor=white&amp;labelColor=5c3d10"></a>
 </p>
 
-[Live demo](https://smasifhossain.github.io/Personal-Research-Assistant/) | [Demo account](#public-demo-account) | [Architecture](#architecture) | [Privacy](#privacy-and-data-boundaries)
+[Live frontend](https://smasifhossain.github.io/Personal-Research-Assistant/) | [Features](#main-features) | [Architecture](#architecture) | [Run locally](#run-locally)
 
 If Research Atlas is useful or interesting, consider [starring the repository](https://github.com/smAsifHossain/Personal-Research-Assistant).
 
@@ -25,54 +26,50 @@ If Research Atlas is useful or interesting, consider [starring the repository](h
 
 ## What Research Atlas does
 
-Research Atlas is designed to make a growing paper collection easier to navigate.
-It brings a reading queue, paper-level analysis, research-area filters, and
-collection-wide insights into one workspace.
+Research Atlas gives researchers one place to request workspace access, maintain a
+private paper library, inspect document metadata and extracted text, review keyword
+frequency, and control who can access stored research material. Administrators can
+approve accounts, monitor workspace activity, and manage users and documents from a
+separate role-specific dashboard.
 
-This repository has two deliberately separate operating modes:
+The application is built as a conventional full-stack system: Razor views and
+ASP.NET Core MVC handle the web experience, Identity manages authentication and
+roles, Entity Framework Core persists data in MySQL, and private application
+storage holds uploaded PDFs for local iText analysis.
 
-- **Public demo:** a static application on GitHub Pages with a populated synthetic
-  library. It requires no server, database, registration, or private data.
-- **Full-stack application:** an ASP.NET Core MVC application with Identity,
-  administrator approval, private PDF storage, local PDF extraction, role-based
-  access, and MySQL persistence.
+The current public release is the **frontend deployment phase**. GitHub Pages hosts
+a populated, interactive representation of the workspace so the product can be
+evaluated without accepting real accounts or research files. It demonstrates the
+same product—not a separate application—and is also served by the ASP.NET project
+at `/demo/`.
 
-The ASP.NET application also serves the public demo at `/demo/`, so the standard
-Research Atlas login and the populated demo remain part of the same application
-when the project runs locally.
+## Current public deployment
 
-## Public demo account
-
-Use the following presentation account on the
-[live demo](https://smasifhossain.github.io/Personal-Research-Assistant/):
+The first public deployment exposes the Research Atlas frontend with synthetic data.
+Use this presentation account on the
+[live application preview](https://smasifhossain.github.io/Personal-Research-Assistant/):
 
 | Email | Password |
 | --- | --- |
 | `demo@researchatlas.app` | `ResearchDemo!` |
 
-These credentials are intentionally public. They control a frontend presentation
-state and are not secure authentication. In the local ASP.NET application, the
-same credentials entered on the standard login page open `/demo/` without creating
-a database user.
+These credentials are intentionally public and control only the current presentation
+state. They are not the Identity credentials used by a deployed backend. When the
+full application runs locally, entering the same credentials on its standard login
+opens the integrated `/demo/` workspace without creating a database user.
 
 ## Main features
 
-### Public frontend demo
-
-- Twelve detailed synthetic papers spanning seven research areas and 1,746 pages.
-- Search across titles, authors, summaries, topics, and keywords.
-- Research-area filtering and reading-progress sorting.
-- Paper detail panels with summaries, methods, findings, and recurring concepts.
-- Collection insights for topic distribution, queue status, and common keywords.
-- A browser-only PDF interaction that demonstrates a new library entry without
-  uploading, opening, or retaining the selected file.
-- Responsive desktop and mobile layouts with accessible controls and feedback.
-- A resettable workspace with no API, database, package installation, or paid host.
-
-### Optional full-stack application
+### Accounts and workspace access
 
 - ASP.NET Core Identity with administrator and researcher roles.
 - Approval-gated account registration and role-aware dashboards.
+- Secure cookie authentication, lockout protection, antiforgery validation, and
+  ownership-aware authorization.
+- Administrator controls for approving accounts and managing workspace users and files.
+
+### Research library and document analysis
+
 - Private PDF storage outside the public web root with randomized stored names.
 - PDF signature, extension, and 20 MB size validation.
 - Local extraction of text, metadata, page count, and keyword frequency with iText.
@@ -80,18 +77,38 @@ a database user.
 - Entity Framework Core migrations and MySQL persistence.
 - Docker Compose setup with persistent database and upload volumes.
 
-## How the public demo works
+### Research workspace experience
 
-1. **Open the presentation account.** The public credentials unlock the interface
-   in the current browser tab; no server authentication request is made.
-2. **Load the sample library.** Twelve fictional paper records are embedded in the
-   frontend and rendered entirely in the browser.
-3. **Explore the workspace.** Search, filters, sorting, paper details, and insight
-   views operate on that in-memory dataset.
-4. **Try the upload interaction.** Selecting a PDF adds only its filename as a
-   temporary demo card. The file contents are never read or transmitted.
-5. **Reset or leave.** Reset restores the original dataset. Leaving clears the
-   presentation state stored in `sessionStorage`.
+- Search across titles, authors, summaries, topics, and keywords.
+- Research-area filtering and reading-progress sorting.
+- Paper detail panels with summaries, methods, findings, and recurring concepts.
+- Collection insights for topic distribution, queue status, and common keywords.
+- Responsive desktop and mobile layouts with accessible controls and feedback.
+- An integrated presentation workspace with twelve detailed synthetic papers across
+  seven research areas and 1,746 represented pages.
+
+## How Research Atlas works
+
+1. **Request access.** A researcher submits an account request through the ASP.NET
+   application. Identity validates and stores the account without assigning access.
+2. **Approve the researcher.** An administrator reviews the request and assigns the
+   researcher role before the account can enter its dashboard.
+3. **Build a private library.** An approved researcher uploads validated PDFs. Files
+   receive randomized names and are stored outside the public web root.
+4. **Analyze documents locally.** iText extracts metadata, page count, searchable
+   text, and keyword frequency without sending the paper to an external AI service.
+5. **Enforce access rules.** Researchers can reach only their own documents, while
+   administrators receive workspace-level management capabilities.
+6. **Explore the workspace.** The product interface brings the library, reading
+   status, paper details, and collection-level patterns into one research view.
+
+### Current frontend deployment behavior
+
+The public GitHub Pages release uses the same product interface with an embedded
+sample library. Search, filters, sorting, detail views, and insights operate on the
+in-memory dataset. Selecting a PDF creates a temporary card from its filename only;
+the browser does not upload, open, or retain the file. Reset restores the original
+sample records, and `sessionStorage` holds only whether the presentation is open.
 
 Every paper, author, summary, method, and finding in the public demo is fabricated
 for interface demonstration and must not be cited as academic evidence.
@@ -109,52 +126,39 @@ for interface demonstration and must not be cited as academic evidence.
 ## Architecture
 
 ```text
-Public demo
-
-Browser at smasifhossain.github.io/Personal-Research-Assistant
-  |
-  v
-Static HTML, CSS, and JavaScript from docs/
-  |
-  +----> Embedded synthetic paper dataset
-  +----> In-memory search, filters, details, and insights
-  +----> sessionStorage for the open/closed presentation state
-
-No API, database, registration, analytics, or file transfer
-
-
-Optional full-stack application
-
 Browser
   |
   v
 ASP.NET Core MVC + Identity
   |
-  +----> Role and ownership authorization
-  +----> Entity Framework Core ----> MySQL
-  +----> Private PDF storage ------> App_Data/uploads
-  +----> Local PDF analysis -------> iText
-  +----> Public demo --------------> /demo/
+  +----> Registration, authentication, roles, and approval workflow
+  +----> Razor dashboards and controllers
+  +----> Entity Framework Core --------------------> MySQL
+  +----> Private PDF storage ----------------------> App_Data/uploads
+  +----> Metadata, text, and keyword extraction ---> iText
+  +----> Integrated product preview ---------------> /demo/
+
+
+Current public deployment phase
+
+Browser at smasifhossain.github.io/Personal-Research-Assistant
+  |
+  v
+Static product frontend from docs/
+  |
+  +----> Embedded synthetic research library
+  +----> In-memory search, filters, details, and insights
+  +----> sessionStorage for the open/closed presentation state
+
+No backend services or private data are exposed by this deployment phase
 ```
 
-GitHub Pages publishes only the static files in `docs/`. The MySQL database,
-Identity accounts, PDF storage, and analysis services belong only to the optional
-full-stack application and are not exposed by the public demo.
+The repository and Docker image contain the complete application architecture.
+GitHub Pages currently publishes only `docs/` because it is a static host and cannot
+run the ASP.NET Core process or MySQL. A full deployment runs the application and
+database services together while keeping private uploads on protected storage.
 
 ## Run locally
-
-### Frontend-only demo
-
-The public frontend has no build step and no package dependencies. Clone the
-repository and serve `docs/` with any static web server:
-
-```bash
-git clone https://github.com/smAsifHossain/Personal-Research-Assistant.git
-cd Personal-Research-Assistant
-python -m http.server 4173 --directory docs
-```
-
-Open `http://localhost:4173` and use the public demo credentials above.
 
 ### Full application with Docker
 
@@ -205,6 +209,19 @@ dotnet run --launch-profile http
 Open `http://localhost:5032`. The standard login supports both real local accounts
 and the public presentation credentials.
 
+### Static frontend preview
+
+Frontend contributors can preview the currently deployed interface without starting
+MySQL or the ASP.NET process:
+
+```powershell
+python -m http.server 4173 --directory docs
+```
+
+Open `http://localhost:4173` and use the public presentation credentials. This is a
+development shortcut for the frontend deployment—not a different product or the
+complete application runtime.
+
 ## Environment configuration
 
 Copy `.env.example` to `.env` for Docker-based development and change every example
@@ -221,14 +238,21 @@ password before starting the services.
 Never commit `.env`, user secrets, private research papers, database files, or
 runtime uploads.
 
-## Deployment
+## Deployment status
 
 The workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml)
 publishes `docs/` to GitHub Pages whenever the frontend or deployment workflow
 changes on `main`.
 
-The deployment needs no application secrets, API keys, database, or paid hosting.
-Backend functionality is intentionally excluded from the Pages artifact.
+This is the first public deployment phase: it makes the complete product experience
+visible with safe sample data while no public server accepts accounts or private
+papers. The Pages artifact needs no secrets, API keys, database, or paid hosting.
+
+The repository is still a full-stack application. Its `Dockerfile`, `compose.yml`,
+database migrations, Identity configuration, controllers, services, and Razor views
+support deployment to a container host or server that can run ASP.NET Core and
+MySQL. A production operator must additionally configure HTTPS, private credentials,
+persistent volumes, backups, monitoring, and a data-retention policy.
 
 ## Commands
 
@@ -263,14 +287,14 @@ The xUnit suite verifies that:
 ## Repository layout
 
 ```text
-docs/                         Public static demo and synthetic dataset
+docs/                         Current public frontend and synthetic showcase data
 docs/assets/                  Current README screenshots
 .github/workflows/            GitHub Pages deployment workflow
 Controllers/                  MVC authentication, dashboard, and PDF actions
 Data/                         EF Core context, migrations, and startup seeding
 Models/                       Identity, PDF, role, and view models
 Services/                     Private PDF storage and local PDF analysis
-Views/                        Razor pages for the full-stack application
+Views/                        Razor pages for the Research Atlas application
 App_Data/uploads/             Non-public runtime PDF storage
 tests/                        xUnit migration, storage, and analysis tests
 Dockerfile                    Multi-stage, non-root ASP.NET image
@@ -279,7 +303,13 @@ compose.yml                   Application, MySQL, and persistent volumes
 
 ## Privacy and data boundaries
 
-The GitHub Pages demo:
+The full application processes account information and uploaded research files.
+Uploaded PDFs are validated, renamed, stored outside the public web root, and
+authorized by ownership or administrator role before download or analysis. A
+production deployment must publish its own privacy, retention, deletion, backup,
+and incident-response policies.
+
+The current GitHub Pages deployment:
 
 - does not create accounts or authenticate users;
 - does not collect names, email addresses, or access requests;
@@ -288,20 +318,17 @@ The GitHub Pages demo:
 - does not use third-party analytics; and
 - stores only the demo's open/closed state in the current tab's `sessionStorage`.
 
-The optional full-stack application does process registered account data and
-uploaded PDFs. It should be deployed only after the operator configures secure
-credentials, HTTPS, backups, retention rules, and an appropriate privacy policy.
+## Current limitations
 
-## Known limitations
-
-- The public site is a product demonstration, not a persistent research account.
-- Public demo changes disappear when the dataset is reset or the tab session ends.
-- The public PDF interaction uses only the selected filename and performs no analysis.
-- Full-stack keyword frequency is deterministic local text processing, not AI or
+- The current public URL represents the frontend deployment phase; persistent
+  accounts, MySQL data, and server-side PDF analysis require the full runtime.
+- Frontend showcase changes disappear when the dataset is reset or the tab session ends.
+- Its PDF interaction uses only the selected filename and performs no analysis.
+- Keyword frequency is deterministic local text processing, not AI or
   semantic research analysis.
 - Encrypted, damaged, or image-only PDFs may not yield usable extracted text.
 - Production hosting, monitoring, backups, and data-retention controls for the
-  full-stack application are outside this repository.
+  server deployment are the operator's responsibility.
 
 ## Author
 
