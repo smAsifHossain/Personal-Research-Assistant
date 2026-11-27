@@ -6,8 +6,8 @@
 
 Research Atlas is an ASP.NET Core and MySQL application with secure accounts,
 approval-based access, role-aware dashboards, private PDF libraries, and local
-document analysis. The frontend is being deployed publicly first as an interactive
-showcase while the complete application remains runnable through .NET or Docker.
+document analysis. It combines the complete research workflow—from account approval
+and document storage to extraction and library insights—in one application.
 
 <p>
   <a href="https://smasifhossain.github.io/Personal-Research-Assistant/"><img alt="Open the Research Atlas live demo" src="https://img.shields.io/badge/Live%20demo-Open-17634a?style=flat&amp;logo=githubpages&amp;logoColor=white&amp;labelColor=102d26"></a>
@@ -16,7 +16,7 @@ showcase while the complete application remains runnable through .NET or Docker.
   <a href="compose.yml"><img alt="Full-stack ASP.NET Core and MySQL architecture" src="https://img.shields.io/badge/Architecture-Full--stack-c68a2b?style=flat&amp;logo=docker&amp;logoColor=white&amp;labelColor=5c3d10"></a>
 </p>
 
-[Live frontend](https://smasifhossain.github.io/Personal-Research-Assistant/) | [Features](#main-features) | [Architecture](#architecture) | [Run locally](#run-locally)
+[Live demo](https://smasifhossain.github.io/Personal-Research-Assistant/) | [Features](#main-features) | [Architecture](#architecture) | [Run locally](#run-locally)
 
 If Research Atlas is useful or interesting, consider [starring the repository](https://github.com/smAsifHossain/Personal-Research-Assistant).
 
@@ -37,26 +37,23 @@ ASP.NET Core MVC handle the web experience, Identity manages authentication and
 roles, Entity Framework Core persists data in MySQL, and private application
 storage holds uploaded PDFs for local iText analysis.
 
-The current public release is the **frontend deployment phase**. GitHub Pages hosts
-a populated, interactive representation of the workspace so the product can be
-evaluated without accepting real accounts or research files. It demonstrates the
-same product—not a separate application—and is also served by the ASP.NET project
-at `/demo/`.
+The repository includes a populated demonstration workspace served by the ASP.NET
+application at `/demo/` and published at the link above for convenient product
+evaluation.
 
-## Current public deployment
+## Demo account
 
-The first public deployment exposes the Research Atlas frontend with synthetic data.
 Use this presentation account on the
-[live application preview](https://smasifhossain.github.io/Personal-Research-Assistant/):
+[live demo](https://smasifhossain.github.io/Personal-Research-Assistant/):
 
 | Email | Password |
 | --- | --- |
 | `demo@researchatlas.app` | `ResearchDemo!` |
 
-These credentials are intentionally public and control only the current presentation
-state. They are not the Identity credentials used by a deployed backend. When the
-full application runs locally, entering the same credentials on its standard login
-opens the integrated `/demo/` workspace without creating a database user.
+These credentials are intentionally public and open the synthetic demonstration
+workspace. Production users authenticate through ASP.NET Core Identity. When the
+application runs locally, entering the demo credentials on its standard login opens
+the integrated `/demo/` workspace without creating a database user.
 
 ## Main features
 
@@ -102,10 +99,10 @@ opens the integrated `/demo/` workspace without creating a database user.
 6. **Explore the workspace.** The product interface brings the library, reading
    status, paper details, and collection-level patterns into one research view.
 
-### Current frontend deployment behavior
+### Demonstration workspace
 
-The public GitHub Pages release uses the same product interface with an embedded
-sample library. Search, filters, sorting, detail views, and insights operate on the
+The hosted demonstration uses the same product interface with an embedded sample
+library. Search, filters, sorting, detail views, and insights operate on the
 in-memory dataset. Selecting a PDF creates a temporary card from its filename only;
 the browser does not upload, open, or retain the file. Reset restores the original
 sample records, and `sessionStorage` holds only whether the presentation is open.
@@ -136,27 +133,13 @@ ASP.NET Core MVC + Identity
   +----> Entity Framework Core --------------------> MySQL
   +----> Private PDF storage ----------------------> App_Data/uploads
   +----> Metadata, text, and keyword extraction ---> iText
-  +----> Integrated product preview ---------------> /demo/
-
-
-Current public deployment phase
-
-Browser at smasifhossain.github.io/Personal-Research-Assistant
-  |
-  v
-Static product frontend from docs/
-  |
-  +----> Embedded synthetic research library
-  +----> In-memory search, filters, details, and insights
-  +----> sessionStorage for the open/closed presentation state
-
-No backend services or private data are exposed by this deployment phase
+  +----> Demonstration workspace ------------------> /demo/
 ```
 
-The repository and Docker image contain the complete application architecture.
-GitHub Pages currently publishes only `docs/` because it is a static host and cannot
-run the ASP.NET Core process or MySQL. A full deployment runs the application and
-database services together while keeping private uploads on protected storage.
+The application server coordinates authentication, authorization, persistence, and
+document processing. MySQL stores account and library records, while PDF files stay
+in protected application storage rather than the public web root. The demonstration
+workspace reuses the same application design with synthetic browser data.
 
 ## Run locally
 
@@ -209,19 +192,6 @@ dotnet run --launch-profile http
 Open `http://localhost:5032`. The standard login supports both real local accounts
 and the public presentation credentials.
 
-### Static frontend preview
-
-Frontend contributors can preview the currently deployed interface without starting
-MySQL or the ASP.NET process:
-
-```powershell
-python -m http.server 4173 --directory docs
-```
-
-Open `http://localhost:4173` and use the public presentation credentials. This is a
-development shortcut for the frontend deployment—not a different product or the
-complete application runtime.
-
 ## Environment configuration
 
 Copy `.env.example` to `.env` for Docker-based development and change every example
@@ -238,21 +208,21 @@ password before starting the services.
 Never commit `.env`, user secrets, private research papers, database files, or
 runtime uploads.
 
-## Deployment status
+## Deployment
 
-The workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml)
-publishes `docs/` to GitHub Pages whenever the frontend or deployment workflow
-changes on `main`.
+Research Atlas ships with a multi-stage `Dockerfile` and `compose.yml` for running
+the ASP.NET Core application and MySQL together. The application image uses a
+non-root runtime user, and named volumes preserve database records and private PDF
+uploads.
 
-This is the first public deployment phase: it makes the complete product experience
-visible with safe sample data while no public server accepts accounts or private
-papers. The Pages artifact needs no secrets, API keys, database, or paid hosting.
+For production, provide strong credentials through the hosting platform's secret
+management system, terminate HTTPS at the application or reverse proxy, and attach
+persistent storage for MySQL and `App_Data/uploads`. The operator should also define
+backup, monitoring, retention, and incident-response policies.
 
-The repository is still a full-stack application. Its `Dockerfile`, `compose.yml`,
-database migrations, Identity configuration, controllers, services, and Razor views
-support deployment to a container host or server that can run ASP.NET Core and
-MySQL. A production operator must additionally configure HTTPS, private credentials,
-persistent volumes, backups, monitoring, and a data-retention policy.
+The repository additionally includes a GitHub Pages workflow that publishes the
+synthetic demonstration workspace from `docs/`. That workflow contains no private
+application data or backend credentials.
 
 ## Commands
 
@@ -270,7 +240,7 @@ Node.js runtime dependency.
 
 ## Tests
 
-Run the current automated suite with:
+Run the automated suite with:
 
 ```powershell
 dotnet test PersonalResearchAssistantV5.sln --configuration Release
@@ -287,8 +257,8 @@ The xUnit suite verifies that:
 ## Repository layout
 
 ```text
-docs/                         Current public frontend and synthetic showcase data
-docs/assets/                  Current README screenshots
+docs/                         Synthetic demonstration workspace and sample data
+docs/assets/                  README interface screenshots
 .github/workflows/            GitHub Pages deployment workflow
 Controllers/                  MVC authentication, dashboard, and PDF actions
 Data/                         EF Core context, migrations, and startup seeding
@@ -309,21 +279,21 @@ authorized by ownership or administrator role before download or analysis. A
 production deployment must publish its own privacy, retention, deletion, backup,
 and incident-response policies.
 
-The current GitHub Pages deployment:
+The hosted demonstration workspace:
 
 - does not create accounts or authenticate users;
 - does not collect names, email addresses, or access requests;
 - does not upload, open, analyze, or store selected PDF files;
 - does not send the synthetic library to an API or database;
 - does not use third-party analytics; and
-- stores only the demo's open/closed state in the current tab's `sessionStorage`.
+- stores only the demo's open/closed state in the tab's `sessionStorage`.
 
-## Current limitations
+## Known limitations
 
-- The current public URL represents the frontend deployment phase; persistent
-  accounts, MySQL data, and server-side PDF analysis require the full runtime.
-- Frontend showcase changes disappear when the dataset is reset or the tab session ends.
-- Its PDF interaction uses only the selected filename and performs no analysis.
+- Demonstration-workspace changes disappear when the dataset is reset or the tab
+  session ends.
+- The demonstration PDF interaction uses only the selected filename and performs no
+  analysis.
 - Keyword frequency is deterministic local text processing, not AI or
   semantic research analysis.
 - Encrypted, damaged, or image-only PDFs may not yield usable extracted text.
