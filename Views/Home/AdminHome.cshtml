@@ -1,133 +1,134 @@
-﻿@model PersonalResearchAssistantV5.Models.AdminHomeViewModel
-
+@model AdminHomeViewModel
 @{
-    ViewData["Title"] = "Admin Home";
+    ViewData["Title"] = "Admin workspace";
 }
 
-<h2>Welcome, Admin!</h2>
+<section class="dashboard-page page-shell">
+    <header class="dashboard-heading">
+        <div>
+            <span class="eyebrow">Workspace administration</span>
+            <h1>Keep the research community moving.</h1>
+            <p>Review access requests, manage members, and oversee the shared document footprint.</p>
+        </div>
+        @if (Model.PendingUsers.Any())
+        {
+            <a class="button button-primary" href="#pending-requests">Review @Model.PendingUsers.Count request@(Model.PendingUsers.Count == 1 ? "" : "s")</a>
+        }
+    </header>
 
-<hr />
+    <div class="stats-grid">
+        <article class="stat-card stat-card-dark"><span class="stat-icon">◎</span><div><small>PENDING REQUESTS</small><strong>@Model.PendingUsers.Count</strong><p>@(Model.PendingUsers.Any() ? "Waiting for your review" : "All caught up")</p></div></article>
+        <article class="stat-card"><span class="stat-icon stat-icon-sage">♙</span><div><small>APPROVED MEMBERS</small><strong>@Model.ApprovedUsers.Count</strong><p>Active workspace accounts</p></div></article>
+        <article class="stat-card"><span class="stat-icon stat-icon-gold">▤</span><div><small>STORED PAPERS</small><strong>@Model.UploadedPdfs.Count</strong><p>Across every library</p></div></article>
+    </div>
 
-<div>
-    <form asp-action="Logout" asp-controller="Account" method="post" style="display:inline;">
-        <button type="submit" class="btn btn-danger">Logout</button>
-    </form>
-</div>
-
-<hr />
-
-<h3>Pending Registration Requests</h3>
-
-@if (Model.PendingUsers.Any())
-{
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Contact Number</th>
-                <th>User Type</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
+    <section class="admin-section" id="pending-requests">
+        <div class="section-toolbar">
+            <div><span class="section-kicker">ACCESS QUEUE</span><h2>Pending requests</h2><p>Only approve people you recognize as members of this workspace.</p></div>
+            @if (Model.PendingUsers.Any())
+            {
+                <span class="count-badge">@Model.PendingUsers.Count awaiting review</span>
+            }
+        </div>
+        @if (Model.PendingUsers.Any())
+        {
+            <div class="request-grid">
             @foreach (var user in Model.PendingUsers)
             {
-                <tr>
-                    <td>@user.Name</td>
-                    <td>@user.Email</td>
-                    <td>@user.ContactNumber</td>
-                    <td>@user.UserType</td>
-                    <td>
-                        <form method="post" asp-action="ApproveUser" asp-controller="Home" style="display:inline;">
+                <article class="request-card">
+                    <div class="member-avatar">@user.Name[0].ToString().ToUpperInvariant()</div>
+                    <div class="request-details"><h3>@user.Name</h3><a href="mailto:@user.Email">@user.Email</a><span>@user.ContactNumber</span></div>
+                    <div class="request-actions">
+                        <form asp-controller="Home" asp-action="ApproveUser" method="post">
                             <input type="hidden" name="userId" value="@user.Id" />
-                            <button type="submit" class="btn btn-success">Approve</button>
+                            <button type="submit" class="button button-primary button-small">Approve</button>
                         </form>
-
-                        <form method="post" asp-action="DeclineUser" asp-controller="Home" style="display:inline;">
+                        <form asp-controller="Home" asp-action="DeclineUser" method="post" data-confirm="Decline this access request?">
                             <input type="hidden" name="userId" value="@user.Id" />
-                            <button type="submit" class="btn btn-danger">Decline</button>
+                            <button type="submit" class="button button-ghost button-small">Decline</button>
                         </form>
-                    </td>
-                </tr>
+                    </div>
+                </article>
             }
-        </tbody>
-    </table>
-}
-else
-{
-    <p>No pending registration requests.</p>
-}
+            </div>
+        }
+        else
+        {
+            <div class="compact-empty"><span>✓</span><div><strong>No requests need review.</strong><p>New account requests will appear here.</p></div></div>
+        }
+    </section>
 
-<h3>Approved Users</h3>
-
-@if (Model.ApprovedUsers.Any())
-{
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Contact Number</th>
-                <th>User Type</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var user in Model.ApprovedUsers)
+    <section class="admin-section">
+        <div class="section-toolbar">
+            <div><span class="section-kicker">PEOPLE</span><h2>Approved members</h2></div>
+            @if (Model.ApprovedUsers.Any())
             {
-                <tr>
-                    <td>@user.Name</td>
-                    <td>@user.Email</td>
-                    <td>@user.ContactNumber</td>
-                    <td>@user.UserType</td>
-                    <td>
-                        <form method="post" asp-action="DeleteUser" asp-controller="Home" style="display:inline;">
-                            <input type="hidden" name="userId" value="@user.Id" />
-                            <button type="submit" class="btn btn-danger">Delete</button>
-                        </form>
-                    </td>
-                </tr>
+                <label class="search-field"><span aria-hidden="true">⌕</span><span class="visually-hidden">Search members</span><input type="search" placeholder="Search members…" data-table-search="member-table" /></label>
             }
-        </tbody>
-    </table>
-}
-else
-{
-    <p>No approved users found.</p>
-}
+        </div>
+        @if (Model.ApprovedUsers.Any())
+        {
+            <div class="table-shell">
+                <table class="data-table" id="member-table">
+                    <thead><tr><th>Member</th><th>Contact</th><th>Role</th><th class="actions-column">Actions</th></tr></thead>
+                    <tbody>
+                    @foreach (var user in Model.ApprovedUsers)
+                    {
+                        <tr data-search-value="@user.Name @user.Email @user.ContactNumber">
+                            <td data-label="Member"><div class="member-cell"><span class="member-avatar member-avatar-small">@user.Name[0].ToString().ToUpperInvariant()</span><div><strong>@user.Name</strong><small>@user.Email</small></div></div></td>
+                            <td data-label="Contact">@user.ContactNumber</td>
+                            <td data-label="Role"><span class="role-pill">@user.UserType</span></td>
+                            <td data-label="Actions" class="row-actions">
+                                <form asp-controller="Home" asp-action="DeleteUser" method="post" data-confirm="Delete this account and all of its stored papers? This cannot be undone.">
+                                    <input type="hidden" name="userId" value="@user.Id" />
+                                    <button class="button button-danger-soft button-small" type="submit">Delete account</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+                <div class="empty-filter" data-empty-filter="member-table" hidden>No members match that search.</div>
+            </div>
+        }
+    </section>
 
-<h3>Uploaded PDFs</h3>
-
-@if (Model.UploadedPdfs.Any())
-{
-    <table class="table">
-        <thead>
-            <tr>
-                <th>File Name</th>
-                <th>Uploaded By</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var pdf in Model.UploadedPdfs)
+    <section class="admin-section">
+        <div class="section-toolbar">
+            <div><span class="section-kicker">DOCUMENT OVERSIGHT</span><h2>Workspace papers</h2></div>
+            @if (Model.UploadedPdfs.Any())
             {
-                <tr>
-                    <td>@pdf.FileName</td>
-                    <td>@pdf.User?.Email</td>
-                    <td>
-                        <a href="@Url.Content("~/" + pdf.FilePath)" class="btn btn-info" target="_blank">View</a>
-                        <form method="post" asp-action="AdminDeletePdf" asp-controller="Pdf" style="display:inline;">
-                            <input type="hidden" name="pdfId" value="@pdf.Id" />
-                            <button type="submit" class="btn btn-danger">Delete</button>
-                        </form>
-                    </td>
-                </tr>
+                <label class="search-field"><span aria-hidden="true">⌕</span><span class="visually-hidden">Search workspace papers</span><input type="search" placeholder="Search papers or owners…" data-table-search="admin-paper-table" /></label>
             }
-        </tbody>
-    </table>
-}
-else
-{
-    <p>No PDFs uploaded yet.</p>
-}
+        </div>
+        @if (Model.UploadedPdfs.Any())
+        {
+            <div class="table-shell">
+                <table class="data-table" id="admin-paper-table">
+                    <thead><tr><th>Paper</th><th>Owner</th><th class="actions-column">Actions</th></tr></thead>
+                    <tbody>
+                    @foreach (var pdf in Model.UploadedPdfs)
+                    {
+                        <tr data-search-value="@pdf.FileName @pdf.User?.Name @pdf.User?.Email">
+                            <td data-label="Paper"><div class="file-cell"><span class="pdf-badge">PDF</span><div><strong>@pdf.FileName</strong><small>Document #@pdf.Id</small></div></div></td>
+                            <td data-label="Owner"><div class="owner-cell"><strong>@(pdf.User?.Name ?? "Removed user")</strong><small>@pdf.User?.Email</small></div></td>
+                            <td data-label="Actions" class="row-actions">
+                                <a class="icon-button" asp-controller="Pdf" asp-action="Download" asp-route-id="@pdf.Id" title="Download PDF" aria-label="Download @pdf.FileName">↓</a>
+                                <a class="button button-secondary button-small" asp-controller="Pdf" asp-action="ExtractText" asp-route-id="@pdf.Id">Analyze</a>
+                                <form asp-controller="Pdf" asp-action="AdminDeletePdf" asp-route-id="@pdf.Id" method="post" data-confirm="Permanently remove this PDF from the workspace?">
+                                    <button class="icon-button icon-button-danger" type="submit" aria-label="Delete @pdf.FileName">×</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+                <div class="empty-filter" data-empty-filter="admin-paper-table" hidden>No papers match that search.</div>
+            </div>
+        }
+        else
+        {
+            <div class="compact-empty"><span>▤</span><div><strong>No papers have been uploaded.</strong><p>Member documents will appear here.</p></div></div>
+        }
+    </section>
+</section>

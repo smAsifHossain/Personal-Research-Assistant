@@ -1,0 +1,39 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: server=db;port=3306;database=personal_research_db;user=research_app;password=${MYSQL_APP_PASSWORD:-research_dev}
+      BootstrapAdmin__Enabled: "true"
+      BootstrapAdmin__Email: ${BOOTSTRAP_ADMIN_EMAIL:?Set BOOTSTRAP_ADMIN_EMAIL in .env}
+      BootstrapAdmin__Password: ${BOOTSTRAP_ADMIN_PASSWORD:?Set BOOTSTRAP_ADMIN_PASSWORD in .env}
+      BootstrapAdmin__Name: ${BOOTSTRAP_ADMIN_NAME:-Workspace administrator}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - research_uploads:/app/App_Data/uploads
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: personal_research_db
+      MYSQL_USER: research_app
+      MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD:-research_dev}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-local_root_only}
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-local_root_only}"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    volumes:
+      - research_database:/var/lib/mysql
+    restart: unless-stopped
+
+volumes:
+  research_database:
+  research_uploads:

@@ -1,290 +1,196 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PersonalResearchAssistantV5.Data;
 using PersonalResearchAssistantV5.Models;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using System;
-using System.IO;
-using iTextSharp.text.pdf;
-using iTextSharp.text.pdf.parser;
-using System.Text.RegularExpressions;
+using PersonalResearchAssistantV5.Services;
+using System.Diagnostics;
 
-namespace PersonalResearchAssistantV5.Controllers
+namespace PersonalResearchAssistantV5.Controllers;
+
+[Authorize]
+public sealed class HomeController : Controller
 {
-    [Authorize] // Require authentication for all actions unless overridden
-    public class HomeController : Controller
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ApplicationDbContext _context;
+    private readonly IPdfStorageService _pdfStorage;
+
+    public HomeController(
+        UserManager<ApplicationUser> userManager,
+        ApplicationDbContext context,
+        IPdfStorageService pdfStorage)
     {
-        private readonly UserManager<ApplicationUser> _userManager;
-        private readonly ApplicationDbContext _context;
+        _userManager = userManager;
+        _context = context;
+        _pdfStorage = pdfStorage;
+    }
 
-        public HomeController(UserManager<ApplicationUser> userManager, ApplicationDbContext context)
+    [AllowAnonymous]
+    public IActionResult Index()
+    {
+        if (User.Identity?.IsAuthenticated == true)
         {
-            _userManager = userManager;
-            _context = context;
+            return User.IsInRole(AppRoles.Admin)
+                ? RedirectToAction(nameof(AdminHome))
+                : RedirectToAction(nameof(UserHome));
         }
 
-        // Landing Page
-        public IActionResult Index()
+        return View();
+    }
+
+    [AllowAnonymous]
+    public IActionResult Privacy() => View();
+
+    [Authorize(Roles = AppRoles.User)]
+    public async Task<IActionResult> UserHome()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
         {
-            return View();
+            return Challenge();
         }
 
-        // User Home Page: Only accessible by users with role "User"
-        [Authorize(Roles = "User")]
-        public async Task<IActionResult> UserHome()
+        var uploadedPdfs = await _context.UserPdfs
+            .AsNoTracking()
+            .Where(pdf => pdf.UserId == user.Id)
+            .OrderByDescending(pdf => pdf.Id)
+            .ToListAsync();
+
+        return View(new UserHomeViewModel
         {
-            var user = await _userManager.GetUserAsync(User);
-            var uploadedPdfs = await _context.UserPdfs
-                .Where(p => p.UserId == user.Id)
-                .ToListAsync();
+            User = user,
+            UploadedPdfs = uploadedPdfs
+        });
+    }
 
-            var model = new UserHomeViewModel
-            {
-                User = user,
-                UploadedPdfs = uploadedPdfs
-            };
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> AdminHome()
+    {
+        var allUsers = await _userManager.Users
+            .AsNoTracking()
+            .OrderBy(user => user.Name)
+            .ToListAsync();
+        var pendingUsers = new List<ApplicationUser>();
+        var approvedUsers = new List<ApplicationUser>();
 
-            return View(model);
+        foreach (var user in allUsers)
+        {
+            var roles = await _userManager.GetRolesAsync(user);
+            (roles.Count == 0 ? pendingUsers : approvedUsers).Add(user);
         }
 
-        // Admin Home Page: Only accessible by Admins
-        [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> AdminHome()
+        var uploadedPdfs = await _context.UserPdfs
+            .AsNoTracking()
+            .Include(pdf => pdf.User)
+            .OrderByDescending(pdf => pdf.Id)
+            .ToListAsync();
+
+        return View(new AdminHomeViewModel
         {
-            var allUsers = await _userManager.Users.ToListAsync();
-            var pendingUsers = new List<ApplicationUser>();
-            var approvedUsers = new List<ApplicationUser>();
-            var uploadedPdfs = await _context.UserPdfs.Include(p => p.User).ToListAsync();
+            PendingUsers = pendingUsers,
+            ApprovedUsers = approvedUsers,
+            UploadedPdfs = uploadedPdfs
+        });
+    }
 
-            // Separate users with and without assigned roles
-            foreach (var user in allUsers)
-            {
-                var roles = await _userManager.GetRolesAsync(user);
-                if (roles.Count == 0)
-                {
-                    pendingUsers.Add(user);
-                }
-                else
-                {
-                    approvedUsers.Add(user);
-                }
-            }
-
-            var model = new AdminHomeViewModel
-            {
-                PendingUsers = pendingUsers,
-                ApprovedUsers = approvedUsers,
-                UploadedPdfs = uploadedPdfs
-            };
-
-            return View(model);
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> ApproveUser(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            TempData["Error"] = "That account could not be found.";
+            return RedirectToAction(nameof(AdminHome));
         }
 
-        // Approve a user by assigning them a role
-        [HttpPost]
-        [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> ApproveUser(string userId)
+        var existingRoles = await _userManager.GetRolesAsync(user);
+        if (existingRoles.Count > 0)
         {
-            if (string.IsNullOrEmpty(userId))
-            {
-                return BadRequest("Invalid user ID.");
-            }
-
-            var user = await _userManager.FindByIdAsync(userId);
-            if (user == null)
-            {
-                return NotFound("User not found.");
-            }
-
-            string role = user.UserType == "Admin" ? "Admin" : "User";
-            await _userManager.AddToRoleAsync(user, role);
-
-            return RedirectToAction("AdminHome", "Home");
+            TempData["Info"] = $"{user.Name} is already approved.";
+            return RedirectToAction(nameof(AdminHome));
         }
 
-        // Decline a user by removing them from the system
-        [HttpPost]
-        [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> DeclineUser(string userId)
+        user.UserType = AppRoles.User;
+        await _userManager.UpdateAsync(user);
+        var result = await _userManager.AddToRoleAsync(user, AppRoles.User);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded
+            ? $"{user.Name} can now access the workspace."
+            : "The account could not be approved.";
+
+        return RedirectToAction(nameof(AdminHome));
+    }
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> DeclineUser(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
         {
-            if (string.IsNullOrEmpty(userId))
-            {
-                return BadRequest("Invalid user ID.");
-            }
-
-            var user = await _userManager.FindByIdAsync(userId);
-            if (user == null)
-            {
-                return NotFound("User not found.");
-            }
-
-            _context.Users.Remove(user);
-            await _context.SaveChangesAsync();
-
-            return RedirectToAction("AdminHome", "Home");
+            TempData["Error"] = "That account could not be found.";
+            return RedirectToAction(nameof(AdminHome));
         }
 
-        // Delete an approved user
-        [HttpPost]
-        [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> DeleteUser(string userId)
+        if ((await _userManager.GetRolesAsync(user)).Count > 0)
         {
-            if (string.IsNullOrEmpty(userId))
-            {
-                return BadRequest("Invalid user ID.");
-            }
-
-            var user = await _userManager.FindByIdAsync(userId);
-            if (user == null)
-            {
-                return NotFound("User not found.");
-            }
-
-            var result = await _userManager.DeleteAsync(user);
-            if (!result.Succeeded)
-            {
-                return BadRequest("Failed to delete user.");
-            }
-
-            return RedirectToAction("AdminHome", "Home");
+            TempData["Error"] = "Only pending account requests can be declined.";
+            return RedirectToAction(nameof(AdminHome));
         }
 
-        // Extract Text and Metadata from a PDF
-        public IActionResult ExtractText(int id)
+        var result = await _userManager.DeleteAsync(user);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded
+            ? "The account request was declined."
+            : "The account request could not be declined.";
+        return RedirectToAction(nameof(AdminHome));
+    }
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> DeleteUser(string userId)
+    {
+        var currentUserId = _userManager.GetUserId(User);
+        if (string.Equals(currentUserId, userId, StringComparison.Ordinal))
         {
-            var pdf = _context.UserPdfs.FirstOrDefault(p => p.Id == id);
-            if (pdf == null || string.IsNullOrEmpty(pdf.FilePath))
-            {
-                TempData["Error"] = "PDF file not found!";
-                return RedirectToAction("UserHome");
-            }
-
-            var (extractedText, title, author, publicationDate) = ExtractTextFromPdf(pdf.FilePath);
-            var keywordAnalysis = PerformKeywordAnalysis(extractedText);
-
-            var viewModel = new ExtractTextViewModel
-            {
-                FileName = pdf.FileName,
-                ExtractedText = extractedText,
-                KeywordFrequency = keywordAnalysis,
-                Title = title,
-                Author = author,
-                PublicationDate = publicationDate
-            };
-
-            return View("ExtractedText", viewModel);
+            TempData["Error"] = "You cannot delete your own administrator account.";
+            return RedirectToAction(nameof(AdminHome));
         }
 
-        // Helper method: Extract raw text and metadata from PDF using iTextSharp
-        private (string extractedText, string title, string author, string publicationDate) ExtractTextFromPdf(string filePath)
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
         {
-            try
+            TempData["Error"] = "That account could not be found.";
+            return RedirectToAction(nameof(AdminHome));
+        }
+
+        var files = await _context.UserPdfs
+            .Where(pdf => pdf.UserId == userId)
+            .Select(pdf => pdf.FilePath)
+            .ToListAsync();
+        var result = await _userManager.DeleteAsync(user);
+
+        if (result.Succeeded)
+        {
+            foreach (var file in files)
             {
-                string fullPath = System.IO.Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", filePath.TrimStart('/'));
-
-                if (!System.IO.File.Exists(fullPath))
-                {
-                    return ($"Error: PDF file not found at {fullPath}", "Not Available", "Not Available", "Not Available");
-                }
-
-                using (PdfReader reader = new PdfReader(fullPath))
-                {
-                    string text = "";
-                    string firstPageText = "";
-
-                    for (int i = 1; i <= reader.NumberOfPages; i++)
-                    {
-                        string pageText = PdfTextExtractor.GetTextFromPage(reader, i);
-                        text += pageText + "\n\n";
-
-                        if (i == 1) firstPageText = pageText;
-                    }
-
-                    var metadata = reader.Info;
-                    string title = metadata.ContainsKey("Title") && !string.IsNullOrWhiteSpace(metadata["Title"]) ? metadata["Title"] : DetectTitle(firstPageText);
-                    string author = metadata.ContainsKey("Author") && !string.IsNullOrWhiteSpace(metadata["Author"]) ? metadata["Author"] : DetectAuthor(firstPageText);
-                    string publicationDate = metadata.ContainsKey("CreationDate") && !string.IsNullOrWhiteSpace(metadata["CreationDate"])
-                        ? FormatPublicationDate(metadata["CreationDate"])
-                        : "Not Available";
-
-                    return (text, title, author, publicationDate);
-                }
-            }
-            catch (Exception ex)
-            {
-                return ($"Error extracting text: {ex.Message}", "Not Available", "Not Available", "Not Available");
+                _pdfStorage.Delete(file);
             }
         }
 
-        // Guess title from first few lines
-        private string DetectTitle(string text)
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded
+            ? $"{user.Name}'s account and library were removed."
+            : "The account could not be deleted.";
+        return RedirectToAction(nameof(AdminHome));
+    }
+
+    [AllowAnonymous]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error()
+    {
+        return View(new ErrorViewModel
         {
-            if (string.IsNullOrWhiteSpace(text))
-                return "Not Available";
-
-            var lines = text.Split('\n').Where(l => !string.IsNullOrWhiteSpace(l)).Take(5).ToList();
-            return lines.Count > 0 ? lines[0].Trim() : "Not Available";
-        }
-
-        // Guess author from common keywords in first few lines
-        private string DetectAuthor(string text)
-        {
-            if (string.IsNullOrWhiteSpace(text))
-                return "Not Available";
-
-            var lines = text.Split('\n').Where(l => !string.IsNullOrWhiteSpace(l)).Take(10).ToList();
-            foreach (var line in lines)
-            {
-                if (line.ToLower().Contains("by ") || line.ToLower().Contains("author"))
-                    return line.Replace("by", "", StringComparison.OrdinalIgnoreCase).Trim();
-            }
-
-            return "Not Available";
-        }
-
-        // Keyword analysis: count meaningful word frequencies
-        private Dictionary<string, int> PerformKeywordAnalysis(string text)
-        {
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                return new Dictionary<string, int> { { "No meaningful text found", 0 } };
-            }
-
-            var words = text
-                .ToLower()
-                .Split(new char[] { ' ', '\n', '\r', '.', ',', '!', '?', ';', ':', '(', ')', '[', ']', '{', '}' }, StringSplitOptions.RemoveEmptyEntries);
-
-            var stopwords = new HashSet<string> { "the", "is", "in", "and", "to", "of", "a", "for", "on", "with", "as", "this", "that", "at", "it", "by", "from", "or", "an" };
-
-            var wordCounts = words
-                .Where(w => !stopwords.Contains(w) && w.Length > 3)
-                .GroupBy(w => w)
-                .ToDictionary(g => g.Key, g => g.Count());
-
-            return wordCounts.Any()
-                ? wordCounts.OrderByDescending(kvp => kvp.Value).Take(10).ToDictionary(kvp => kvp.Key, kvp => kvp.Value)
-                : new Dictionary<string, int> { { "No significant keywords found", 0 } };
-        }
-
-        // Format raw PDF creation date to yyyy-MM-dd
-        private string FormatPublicationDate(string rawDate)
-        {
-            try
-            {
-                if (rawDate.StartsWith("D:") && rawDate.Length >= 10)
-                {
-                    return rawDate.Substring(2, 4) + "-" + rawDate.Substring(6, 2) + "-" + rawDate.Substring(8, 2);
-                }
-                return rawDate;
-            }
-            catch
-            {
-                return "Not Available";
-            }
-        }
+            RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier
+        });
     }
 }

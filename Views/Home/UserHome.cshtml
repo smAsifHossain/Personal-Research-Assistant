@@ -1,72 +1,98 @@
-﻿@model PersonalResearchAssistantV5.Models.UserHomeViewModel
-
+@model UserHomeViewModel
 @{
-    ViewData["Title"] = "User Home";
+    ViewData["Title"] = "My library";
+    var firstName = Model.User.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "researcher";
 }
 
-<h2>Welcome, @Model.User.Name!</h2>
-<p>Email: @Model.User.Email</p>
-<p>Contact Number: @Model.User.ContactNumber</p>
+<section class="dashboard-page page-shell">
+    <header class="dashboard-heading">
+        <div>
+            <span class="eyebrow">Your research workspace</span>
+            <h1>Good to see you, @firstName.</h1>
+            <p>Keep your source material close and your next question even closer.</p>
+        </div>
+        <button class="button button-primary" type="button" data-focus-upload>+ Add a paper</button>
+    </header>
 
-<hr />
-
-<div>
-    <form asp-action="Logout" asp-controller="Account" method="post" style="display:inline;">
-        <button type="submit" class="btn btn-danger">Logout</button>
-    </form>
-</div>
-
-<hr />
-
-<h3>Upload a PDF</h3>
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
-
-<form asp-action="UploadPdf" asp-controller="Pdf" method="post" enctype="multipart/form-data">
-    <div class="form-group">
-        <input type="file" name="file" class="form-control" accept=".pdf" required />
+    <div class="stats-grid stats-grid-user">
+        <article class="stat-card stat-card-dark">
+            <span class="stat-icon">▤</span>
+            <div><small>PAPERS IN YOUR LIBRARY</small><strong>@Model.UploadedPdfs.Count</strong><p>@(Model.UploadedPdfs.Count == 1 ? "One source ready to explore" : "Sources ready to explore")</p></div>
+        </article>
+        <article class="stat-card">
+            <span class="stat-icon stat-icon-sage">⌁</span>
+            <div><small>ANALYSIS</small><strong>Local</strong><p>Your content stays on this server</p></div>
+        </article>
+        <article class="stat-card">
+            <span class="stat-icon stat-icon-gold">20</span>
+            <div><small>UPLOAD LIMIT</small><strong>MB</strong><p>Per PDF document</p></div>
+        </article>
     </div>
-    <button type="submit" class="btn btn-primary">Upload PDF</button>
-</form>
 
-<hr />
+    <section class="upload-panel" id="upload-panel">
+        <div class="upload-copy">
+            <span class="section-kicker">ADD TO YOUR LIBRARY</span>
+            <h2>Bring in your next paper.</h2>
+            <p>We validate the file before saving it. Only genuine PDFs up to 20 MB are accepted.</p>
+        </div>
+        <form asp-controller="Pdf" asp-action="UploadPdf" method="post" enctype="multipart/form-data" class="upload-form">
+            <label class="drop-zone" for="pdf-file" data-drop-zone>
+                <input id="pdf-file" type="file" name="file" accept="application/pdf,.pdf" required data-file-input />
+                <span class="drop-icon">↥</span>
+                <span><strong data-file-label>Choose a PDF</strong><small>or drag and drop it here</small></span>
+            </label>
+            <button type="submit" class="button button-primary">Upload paper</button>
+        </form>
+    </section>
 
-<h3>Uploaded PDFs</h3>
-@if (Model.UploadedPdfs.Any())
-{
-    <table class="table">
-        <thead>
-            <tr>
-                <th>File Name</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var pdf in Model.UploadedPdfs)
+    <section class="library-section">
+        <div class="section-toolbar">
+            <div><span class="section-kicker">YOUR COLLECTION</span><h2>Paper library</h2></div>
+            @if (Model.UploadedPdfs.Any())
             {
-                <tr>
-                    <td>@pdf.FileName</td>
-                    <td>
-                        <a href="@Url.Content("~/" + pdf.FilePath)" class="btn btn-info" target="_blank">View</a>
-
-                        <form method="post" asp-action="DeletePdf" asp-controller="Pdf" asp-route-id="@pdf.Id" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this PDF?');">
-                            <button type="submit" class="btn btn-danger">Delete</button>
-                        </form>
-
-                        <a href="@Url.Action("ExtractText", "Home", new { id = pdf.Id })" class="btn btn-warning">Extract</a>
-                    </td>
-                </tr>
+                <label class="search-field">
+                    <span aria-hidden="true">⌕</span>
+                    <span class="visually-hidden">Search papers</span>
+                    <input type="search" placeholder="Search by filename…" data-table-search="paper-table" />
+                </label>
             }
-        </tbody>
-    </table>
-}
-else
-{
-    <p>No PDFs uploaded yet.</p>
-}
+        </div>
+
+        @if (Model.UploadedPdfs.Any())
+        {
+            <div class="table-shell">
+                <table class="data-table" id="paper-table">
+                    <thead><tr><th>Paper</th><th>Status</th><th class="actions-column">Actions</th></tr></thead>
+                    <tbody>
+                    @foreach (var pdf in Model.UploadedPdfs)
+                    {
+                        <tr data-search-value="@pdf.FileName">
+                            <td data-label="Paper">
+                                <div class="file-cell"><span class="pdf-badge">PDF</span><div><strong>@pdf.FileName</strong><small>Research document · #@pdf.Id</small></div></div>
+                            </td>
+                            <td data-label="Status"><span class="status-pill"><i></i> Ready</span></td>
+                            <td data-label="Actions" class="row-actions">
+                                <a class="icon-button" asp-controller="Pdf" asp-action="Download" asp-route-id="@pdf.Id" title="Download PDF" aria-label="Download @pdf.FileName">↓</a>
+                                <a class="button button-secondary button-small" asp-controller="Pdf" asp-action="ExtractText" asp-route-id="@pdf.Id">Analyze</a>
+                                <form asp-controller="Pdf" asp-action="DeletePdf" asp-route-id="@pdf.Id" method="post" data-confirm="Remove this paper from your library?">
+                                    <button class="icon-button icon-button-danger" type="submit" title="Delete PDF" aria-label="Delete @pdf.FileName">×</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+                <div class="empty-filter" data-empty-filter="paper-table" hidden>No papers match that search.</div>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <span class="empty-illustration"><i>PDF</i></span>
+                <h3>Your library is ready for its first paper.</h3>
+                <p>Upload a PDF above, then use Analyze to inspect its metadata, text, and recurring concepts.</p>
+                <button type="button" class="button button-secondary" data-focus-upload>Choose your first PDF</button>
+            </div>
+        }
+    </section>
+</section>

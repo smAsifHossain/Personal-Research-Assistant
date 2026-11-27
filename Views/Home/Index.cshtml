@@ -1,24 +1,124 @@
-﻿@{
-    ViewData["Title"] = "Home";
+@{
+    ViewData["Title"] = "A clearer research workspace";
 }
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Personal Research Assistant</title>
-    <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true">
-    <script defer src="~/js/landing.js"></script>
-</head>
-<body>
-    <div class="container">
-        <h1>Welcome to <span>Personal Research Assistant</span></h1>
-        <p>Organize your research with ease. Upload, manage, and access your files anytime.</p>
-        <div class="buttons">
-            <a href="@Url.Action("Login", "Account")" class="btn login">Login</a>
-            <a href="@Url.Action("Register", "Account")" class="btn register">Register</a>
+<section class="hero page-shell">
+    <div class="hero-copy">
+        <span class="eyebrow">A private workspace for serious reading</span>
+        <h1>Turn a folder of papers into a <em>map of ideas.</em></h1>
+        <p>Research Atlas keeps your PDFs organized, extracts useful metadata, and surfaces recurring concepts—without sending your papers to a third party.</p>
+        <div class="hero-actions">
+            <a class="button button-primary" asp-controller="Account" asp-action="Register">Request access <span aria-hidden="true">→</span></a>
+            <a class="button button-secondary" asp-controller="Account" asp-action="Login">Open your library</a>
+        </div>
+        <div class="trust-row" aria-label="Product qualities">
+            <span><i>✓</i> Private file storage</span>
+            <span><i>✓</i> Local text analysis</span>
+            <span><i>✓</i> Role-based access</span>
         </div>
     </div>
-</body>
-</html>
+
+    <div class="hero-visual" aria-label="Research Atlas workspace preview">
+        <div class="preview-window">
+            <div class="preview-topbar">
+                <div class="preview-brand"><span></span> Research Atlas</div>
+                <div class="preview-search">Search your library…</div>
+                <div class="preview-avatar">AM</div>
+            </div>
+            <div class="preview-body">
+                <aside class="preview-sidebar">
+                    <span class="active"></span><span></span><span></span><span></span>
+                </aside>
+                <div class="preview-content">
+                    <div class="preview-heading"><div><small>YOUR LIBRARY</small><strong>Good afternoon, Ada</strong></div><button>+ Add paper</button></div>
+                    <div class="preview-stats"><span><small>PAPERS</small><b>24</b></span><span><small>TOPIC CLUSTERS</small><b>6</b></span><span><small>THIS WEEK</small><b>4</b></span></div>
+                    <div class="paper-card featured">
+                        <div class="paper-icon">PDF</div>
+                        <div><strong>Attention Is All You Need</strong><small>Vaswani et al. · 15 pages</small><div class="paper-tags"><i>transformers</i><i>attention</i><i>sequence</i></div></div>
+                        <span>Analyze →</span>
+                    </div>
+                    <div class="paper-card">
+                        <div class="paper-icon soft">PDF</div>
+                        <div><strong>Deep Residual Learning</strong><small>He et al. · 12 pages</small></div>
+                        <span>Open</span>
+                    </div>
+                    <div class="paper-card">
+                        <div class="paper-icon warm">PDF</div>
+                        <div><strong>Graph Neural Networks: A Review</strong><small>Zhou et al. · 28 pages</small></div>
+                        <span>Open</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="floating-note floating-note-left"><span>12</span><div><strong>Key concepts</strong><small>found in seconds</small></div></div>
+        <div class="floating-note floating-note-right"><span>✓</span><div><strong>Paper analyzed</strong><small>privately, on your server</small></div></div>
+    </div>
+</section>
+
+<section class="proof-strip">
+    <span>DESIGNED FOR</span>
+    <strong>Graduate researchers</strong>
+    <i></i>
+    <strong>Independent scholars</strong>
+    <i></i>
+    <strong>Research teams</strong>
+    <i></i>
+    <strong>Literature reviewers</strong>
+</section>
+
+<section id="features" class="feature-section page-shell section-space">
+    <div class="section-heading">
+        <div><span class="eyebrow">Less filing, more finding</span><h2>Everything your paper library should have been.</h2></div>
+        <p>One focused workflow from upload to insight. No scattered folders, mystery filenames, or context switching.</p>
+    </div>
+    <div class="feature-grid">
+        <article class="feature-card feature-large">
+            <span class="feature-number">01</span>
+            <div class="feature-icon">↥</div>
+            <h3>A library that stays yours</h3>
+            <p>PDFs are stored outside the public web root and delivered only after an ownership check.</p>
+            <div class="mini-library"><span><i>PDF</i><b>survey-transformers.pdf</b><small>Ready to analyze</small></span><span><i>PDF</i><b>causal-inference.pdf</b><small>Ready to analyze</small></span></div>
+        </article>
+        <article class="feature-card">
+            <span class="feature-number">02</span>
+            <div class="feature-icon">Aa</div>
+            <h3>Text, not screenshots</h3>
+            <p>Extract searchable text from a paper and copy the passages you need.</p>
+        </article>
+        <article class="feature-card feature-tint">
+            <span class="feature-number">03</span>
+            <div class="feature-icon">#</div>
+            <h3>Concepts at a glance</h3>
+            <p>See the most meaningful recurring terms, ranked by frequency.</p>
+            <div class="tag-cloud"><span>learning <b>42</b></span><span>model <b>37</b></span><span>network <b>29</b></span></div>
+        </article>
+        <article class="feature-card">
+            <span class="feature-number">04</span>
+            <div class="feature-icon">◎</div>
+            <h3>A deliberate approval flow</h3>
+            <p>Administrators review every new member before library access is granted.</p>
+        </article>
+    </div>
+</section>
+
+<section id="workflow" class="workflow-section">
+    <div class="page-shell section-space">
+        <div class="section-heading section-heading-light">
+            <div><span class="eyebrow eyebrow-light">From PDF to perspective</span><h2>A simple path through every paper.</h2></div>
+            <p>Built to stay out of your way while preserving the context you came for.</p>
+        </div>
+        <ol class="workflow-grid">
+            <li><span>01</span><div class="workflow-icon">↥</div><h3>Upload</h3><p>Add a valid PDF up to 20 MB to your private library.</p></li>
+            <li><span>02</span><div class="workflow-icon">⌁</div><h3>Extract</h3><p>Read embedded title, author, date, pages, and selectable text.</p></li>
+            <li><span>03</span><div class="workflow-icon">✦</div><h3>Explore</h3><p>Scan keyword patterns and search or copy the extracted content.</p></li>
+        </ol>
+    </div>
+</section>
+
+<section class="closing-cta page-shell section-space">
+    <div>
+        <span class="eyebrow">Make room for the next idea</span>
+        <h2>Your papers already contain the signal.<br />Research Atlas helps you see it.</h2>
+    </div>
+    <a class="button button-primary" asp-controller="Account" asp-action="Register">Request access <span aria-hidden="true">→</span></a>
+</section>

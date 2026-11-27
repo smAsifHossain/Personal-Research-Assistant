@@ -1,68 +1,89 @@
-﻿using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.FileProviders;
 using PersonalResearchAssistantV5.Data;
 using PersonalResearchAssistantV5.Models;
-using System;
+using PersonalResearchAssistantV5.Services;
 using System.Text;
-using System.Threading.Tasks;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Register Encoding Provider for text extraction
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-// Load OpenAI API Key from appsettings.json
-var openAiApiKey = builder.Configuration["OpenAI:ApiKey"];
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException(
+        "ConnectionStrings:DefaultConnection is not configured. See README.md for local setup instructions.");
 
-// Add services to the container.
-builder.Services.AddControllersWithViews();
-builder.Services.AddHttpClient(); // Register IHttpClientFactory
-
-// Configure Database Connection
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseMySql(builder.Configuration.GetConnectionString("DefaultConnection"),
-    ServerVersion.AutoDetect(builder.Configuration.GetConnectionString("DefaultConnection"))));
-
-// Configure Identity with Relaxed Password Policy
-builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+builder.Services.AddControllersWithViews(options =>
 {
-    options.Password.RequireDigit = false;
-    options.Password.RequireLowercase = false;
-    options.Password.RequireUppercase = false;
-    options.Password.RequireNonAlphanumeric = false;
-    options.Password.RequiredLength = 4;
-})
-.AddEntityFrameworkStores<ApplicationDbContext>()
-.AddDefaultTokenProviders();
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
+
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseMySQL(connectionString));
+
+builder.Services
+    .AddIdentity<ApplicationUser, IdentityRole>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+    })
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+});
+
+builder.Services.AddScoped<ApplicationDataSeeder>();
+builder.Services.AddSingleton<IPdfStorageService, PdfStorageService>();
+builder.Services.AddSingleton<IPdfAnalysisService, PdfAnalysisService>();
 
 var app = builder.Build();
 
-// Ensure Default Users and Roles Exist
-using (var scope = app.Services.CreateScope())
+if (app.Environment.IsDevelopment())
 {
-    var services = scope.ServiceProvider;
-    try
-    {
-        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
-        var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
-
-        await EnsureRolesExist(roleManager);
-        await EnsureDefaultUsersExist(userManager, roleManager);
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine($"Error ensuring default users and roles exist: {ex.Message}");
-    }
+    app.UseDeveloperExceptionPage();
+}
+else
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
 }
 
 app.UseHttpsRedirection();
-app.UseStaticFiles();
 
+var demoRoot = Path.Combine(app.Environment.ContentRootPath, "docs");
+if (Directory.Exists(demoRoot))
+{
+    var demoFileProvider = new PhysicalFileProvider(demoRoot);
+    app.UseDefaultFiles(new DefaultFilesOptions
+    {
+        FileProvider = demoFileProvider,
+        RequestPath = "/demo"
+    });
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = demoFileProvider,
+        RequestPath = "/demo"
+    });
+}
+
+app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -71,82 +92,12 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
+using (var scope = app.Services.CreateScope())
+{
+    var seeder = scope.ServiceProvider.GetRequiredService<ApplicationDataSeeder>();
+    await seeder.InitializeAsync();
+}
+
 app.Run();
 
-// Ensure Roles Exist
-static async Task EnsureRolesExist(RoleManager<IdentityRole> roleManager)
-{
-    string[] roles = { "Admin", "User" };
-
-    foreach (var role in roles)
-    {
-        if (!await roleManager.RoleExistsAsync(role))
-        {
-            await roleManager.CreateAsync(new IdentityRole(role));
-        }
-    }
-}
-
-// Ensure Default Users Exist
-static async Task EnsureDefaultUsersExist(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager)
-{
-    // Create default admin user
-    string adminEmail = "admin@example.com";
-    string adminPassword = "Admin@1234";
-
-    var adminUser = await userManager.FindByEmailAsync(adminEmail);
-    if (adminUser == null)
-    {
-        adminUser = new ApplicationUser
-        {
-            UserName = adminEmail,
-            Email = adminEmail,
-            Name = "Default Admin",
-            ContactNumber = "9999999999",
-            UserType = "Admin"
-        };
-
-        var result = await userManager.CreateAsync(adminUser, adminPassword);
-        if (result.Succeeded)
-        {
-            await userManager.AddToRoleAsync(adminUser, "Admin");
-        }
-    }
-    else
-    {
-        if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
-        {
-            await userManager.AddToRoleAsync(adminUser, "Admin");
-        }
-    }
-
-    // Create default normal user
-    string userEmail = "user@example.com";
-    string userPassword = "User@1234";
-
-    var normalUser = await userManager.FindByEmailAsync(userEmail);
-    if (normalUser == null)
-    {
-        normalUser = new ApplicationUser
-        {
-            UserName = userEmail,
-            Email = userEmail,
-            Name = "Default User",
-            ContactNumber = "8888888888",
-            UserType = "User"
-        };
-
-        var result = await userManager.CreateAsync(normalUser, userPassword);
-        if (result.Succeeded)
-        {
-            await userManager.AddToRoleAsync(normalUser, "User");
-        }
-    }
-    else
-    {
-        if (!await userManager.IsInRoleAsync(normalUser, "User"))
-        {
-            await userManager.AddToRoleAsync(normalUser, "User");
-        }
-    }
-}
+public partial class Program;

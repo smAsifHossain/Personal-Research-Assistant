@@ -1,237 +1,206 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
+using iText.Kernel.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using PersonalResearchAssistantV5.Data;
 using PersonalResearchAssistantV5.Models;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Text;
-using System.Text.Json;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using iTextSharp.text.pdf;
-using iTextSharp.text.pdf.parser;
+using PersonalResearchAssistantV5.Services;
 
-namespace PersonalResearchAssistantV5.Controllers
+namespace PersonalResearchAssistantV5.Controllers;
+
+[Authorize]
+public sealed class PdfController : Controller
 {
-    [Authorize]
-    public class PdfController : Controller
+    private readonly ApplicationDbContext _context;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IPdfStorageService _pdfStorage;
+    private readonly IPdfAnalysisService _pdfAnalysis;
+    private readonly ILogger<PdfController> _logger;
+
+    public PdfController(
+        ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager,
+        IPdfStorageService pdfStorage,
+        IPdfAnalysisService pdfAnalysis,
+        ILogger<PdfController> logger)
     {
-        private readonly ApplicationDbContext _context;
-        private readonly IWebHostEnvironment _env;
-        private readonly UserManager<ApplicationUser> _userManager;
-        private readonly IHttpClientFactory _httpClientFactory;
+        _context = context;
+        _userManager = userManager;
+        _pdfStorage = pdfStorage;
+        _pdfAnalysis = pdfAnalysis;
+        _logger = logger;
+    }
 
-        public PdfController(ApplicationDbContext context, IWebHostEnvironment env, UserManager<ApplicationUser> userManager, IHttpClientFactory httpClientFactory)
+    [HttpPost]
+    [Authorize(Roles = AppRoles.User)]
+    [RequestSizeLimit(PdfStorageService.MaxFileSizeBytes + 1024 * 1024)]
+    public async Task<IActionResult> UploadPdf(IFormFile? file, CancellationToken cancellationToken)
+    {
+        if (file is null)
         {
-            _context = context;
-            _env = env;
-            _userManager = userManager;
-            _httpClientFactory = httpClientFactory;
+            TempData["Error"] = "Choose a PDF to upload.";
+            return RedirectToAction("UserHome", "Home");
         }
 
-        [HttpPost]
-        public async Task<IActionResult> UploadPdf(IFormFile file)
+        var userId = _userManager.GetUserId(User);
+        if (userId is null)
         {
-            if (file == null || file.Length == 0)
-            {
-                TempData["Error"] = "Please select a valid PDF file.";
-                return RedirectToAction("UserHome", "Home");
-            }
+            return Challenge();
+        }
 
-            var user = await _userManager.GetUserAsync(User);
-            if (user == null)
-            {
-                return RedirectToAction("Login", "Account");
-            }
+        PdfUploadResult upload;
+        try
+        {
+            upload = await _pdfStorage.SaveAsync(file, cancellationToken);
+        }
+        catch (PdfUploadException exception)
+        {
+            TempData["Error"] = exception.Message;
+            return RedirectToAction("UserHome", "Home");
+        }
 
-            // Ensure "uploads" directory exists
-            string uploadsFolder = System.IO.Path.Combine(_env.WebRootPath, "uploads");
-            if (!Directory.Exists(uploadsFolder))
-            {
-                Directory.CreateDirectory(uploadsFolder);
-            }
+        var newPdf = new UserPdf
+        {
+            UserId = userId,
+            FileName = upload.OriginalFileName,
+            FilePath = upload.StoredFileName
+        };
 
-            string uniqueFileName = $"{Guid.NewGuid()}_{file.FileName}";
-            string filePath = System.IO.Path.Combine(uploadsFolder, uniqueFileName);
-
-            using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                await file.CopyToAsync(stream);
-            }
-
-            var newPdf = new UserPdf
-            {
-                UserId = user.Id,
-                FileName = file.FileName,
-                FilePath = "uploads/" + uniqueFileName
-            };
-
+        try
+        {
             _context.UserPdfs.Add(newPdf);
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] = "PDF uploaded successfully.";
-            return RedirectToAction("UserHome", "Home");
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            _pdfStorage.Delete(upload.StoredFileName);
+            throw;
         }
 
-        [HttpPost]
-        public async Task<IActionResult> DeletePdf(int id)
+        TempData["Success"] = $"{upload.OriginalFileName} was added to your library.";
+        return RedirectToAction("UserHome", "Home");
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Download(int id)
+    {
+        var pdf = await GetAccessiblePdfAsync(id);
+        if (pdf is null)
         {
-            var pdf = await _context.UserPdfs.FindAsync(id);
-            if (pdf == null)
-            {
-                return NotFound();
-            }
-
-            var filePath = System.IO.Path.Combine(_env.WebRootPath, pdf.FilePath);
-            if (System.IO.File.Exists(filePath))
-            {
-                System.IO.File.Delete(filePath);
-            }
-
-            _context.UserPdfs.Remove(pdf);
-            await _context.SaveChangesAsync();
-
-            return RedirectToAction("UserHome", "Home");
+            return NotFound();
         }
 
-        [HttpPost]
-        [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> AdminDeletePdf(int pdfId)
+        var path = _pdfStorage.ResolvePath(pdf.FilePath);
+        if (path is null)
         {
-            var pdf = await _context.UserPdfs.FindAsync(pdfId);
-            if (pdf == null)
-            {
-                return NotFound();
-            }
-
-            var filePath = System.IO.Path.Combine(_env.WebRootPath, pdf.FilePath);
-            if (System.IO.File.Exists(filePath))
-            {
-                System.IO.File.Delete(filePath);
-            }
-
-            _context.UserPdfs.Remove(pdf);
-            await _context.SaveChangesAsync();
-
-            return RedirectToAction("AdminHome", "Home");
+            return NotFound();
         }
 
-        public async Task<IActionResult> ExtractText(int id)
+        return PhysicalFile(path, "application/pdf", pdf.FileName, enableRangeProcessing: true);
+    }
+
+    [HttpGet]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public async Task<IActionResult> ExtractText(int id)
+    {
+        var pdf = await GetAccessiblePdfAsync(id);
+        if (pdf is null)
         {
-            var pdf = await _context.UserPdfs.FindAsync(id);
-            if (pdf == null)
-            {
-                return NotFound();
-            }
+            return NotFound();
+        }
 
-            string fullPath = System.IO.Path.Combine(_env.WebRootPath, pdf.FilePath);
-            Console.WriteLine($"[DEBUG] Extracting text from: {fullPath}");
+        var path = _pdfStorage.ResolvePath(pdf.FilePath);
+        if (path is null)
+        {
+            TempData["Error"] = "The stored PDF could not be found.";
+            return RedirectToDashboard();
+        }
 
-            if (!System.IO.File.Exists(fullPath))
-            {
-                Console.WriteLine($"[ERROR] File not found at: {fullPath}");
-                return NotFound($"File not found at: {fullPath}");
-            }
-
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
-            var (extractedText, title, author, publicationDate) = ExtractTextFromPdf(fullPath);
-            var analysisResult = await ProcessWithOpenAI(extractedText);
-
-            ExtractTextViewModel model = new ExtractTextViewModel
+        try
+        {
+            var analysis = _pdfAnalysis.Analyze(path);
+            return View("~/Views/Home/ExtractedText.cshtml", new ExtractTextViewModel
             {
                 FileName = pdf.FileName,
-                ExtractedText = extractedText,
-                Title = title,
-                Author = author,
-                PublicationDate = publicationDate,
-                KeywordFrequency = analysisResult.Keywords ?? new Dictionary<string, int>()
-            };
-
-            return View("ExtractedText", model);
+                ExtractedText = analysis.Text,
+                Title = analysis.Title,
+                Author = analysis.Author,
+                PublicationDate = analysis.PublicationDate,
+                KeywordFrequency = analysis.Keywords,
+                PageCount = analysis.PageCount,
+                WasTruncated = analysis.WasTruncated,
+                IsAdminView = User.IsInRole(AppRoles.Admin)
+            });
         }
-
-        private (string extractedText, string title, string author, string publicationDate) ExtractTextFromPdf(string filePath)
+        catch (Exception exception) when (exception is PdfException or IOException)
         {
-            try
-            {
-                using var reader = new PdfReader(filePath);
-                StringBuilder text = new StringBuilder();
-
-                for (int i = 1; i <= reader.NumberOfPages; i++)
-                {
-                    text.Append(PdfTextExtractor.GetTextFromPage(reader, i));
-                }
-
-                var metadata = reader.Info;
-                string title = metadata.ContainsKey("Title") ? metadata["Title"] : "Unknown Title";
-                string author = metadata.ContainsKey("Author") ? metadata["Author"] : "Unknown Author";
-                string publicationDate = metadata.ContainsKey("CreationDate") ? metadata["CreationDate"] : "Unknown Date";
-
-                return (text.ToString(), title, author, publicationDate);
-            }
-            catch (Exception ex)
-            {
-                return ($"Error extracting text: {ex.Message}", "Unknown Title", "Unknown Author", "Unknown Date");
-            }
-        }
-
-        private async Task<OpenAIResponse> ProcessWithOpenAI(string text)
-        {
-            string apiKey = "";
-            string apiUrl = "https://api.openai.com/v1/chat/completions";
-
-            var client = _httpClientFactory.CreateClient();
-            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
-
-            var requestBody = new
-            {
-                model = "gpt-4",
-                messages = new[]
-                {
-                    new { role = "system", content = "Analyze the text for title, author, and key topics." },
-                    new { role = "user", content = text }
-                }
-            };
-
-            var content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json");
-            var response = await client.PostAsync(apiUrl, content);
-            var responseString = await response.Content.ReadAsStringAsync();
-
-            return ParseOpenAIResponse(responseString);
-        }
-
-        private OpenAIResponse ParseOpenAIResponse(string responseString)
-        {
-            try
-            {
-                using JsonDocument doc = JsonDocument.Parse(responseString);
-                var root = doc.RootElement;
-
-                string title = root.GetProperty("choices")[0].GetProperty("message").GetProperty("content").ToString();
-                string author = "Unknown";
-
-                var keywords = new Dictionary<string, int>();
-                keywords["Research"] = 10;
-
-                return new OpenAIResponse { Title = title, Author = author, Keywords = keywords };
-            }
-            catch
-            {
-                return new OpenAIResponse { Title = "Error", Author = "Error", Keywords = new Dictionary<string, int>() };
-            }
+            _logger.LogWarning(exception, "Could not analyze PDF {PdfId}", id);
+            TempData["Error"] = "This PDF could not be read. It may be encrypted or damaged.";
+            return RedirectToDashboard();
         }
     }
 
-    public class OpenAIResponse
+    [HttpPost]
+    [Authorize(Roles = AppRoles.User)]
+    public async Task<IActionResult> DeletePdf(int id)
     {
-        public string Title { get; set; } = "Unknown Title";
-        public string Author { get; set; } = "Unknown Author";
-        public Dictionary<string, int> Keywords { get; set; } = new Dictionary<string, int>();
+        var userId = _userManager.GetUserId(User);
+        var pdf = await _context.UserPdfs.FirstOrDefaultAsync(item => item.Id == id && item.UserId == userId);
+        if (pdf is null)
+        {
+            return NotFound();
+        }
+
+        await DeletePdfAsync(pdf);
+        TempData["Success"] = $"{pdf.FileName} was removed.";
+        return RedirectToAction("UserHome", "Home");
     }
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> AdminDeletePdf(int id)
+    {
+        var pdf = await _context.UserPdfs.FindAsync(id);
+        if (pdf is null)
+        {
+            return NotFound();
+        }
+
+        await DeletePdfAsync(pdf);
+        TempData["Success"] = $"{pdf.FileName} was removed from the workspace.";
+        return RedirectToAction("AdminHome", "Home");
+    }
+
+    private async Task<UserPdf?> GetAccessiblePdfAsync(int id)
+    {
+        var pdf = await _context.UserPdfs.AsNoTracking().FirstOrDefaultAsync(item => item.Id == id);
+        if (pdf is null)
+        {
+            return null;
+        }
+
+        return User.IsInRole(AppRoles.Admin) || pdf.UserId == _userManager.GetUserId(User)
+            ? pdf
+            : null;
+    }
+
+    private async Task DeletePdfAsync(UserPdf pdf)
+    {
+        _context.UserPdfs.Remove(pdf);
+        await _context.SaveChangesAsync();
+
+        try
+        {
+            _pdfStorage.Delete(pdf.FilePath);
+        }
+        catch (IOException exception)
+        {
+            _logger.LogWarning(exception, "Database record {PdfId} was removed, but its file could not be deleted.", pdf.Id);
+        }
+    }
+
+    private IActionResult RedirectToDashboard() => User.IsInRole(AppRoles.Admin)
+        ? RedirectToAction("AdminHome", "Home")
+        : RedirectToAction("UserHome", "Home");
 }

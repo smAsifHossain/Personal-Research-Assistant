@@ -4,7 +4,7 @@ namespace PersonalResearchAssistantV5.Models
 {
     public class RegisterViewModel
     {
-        [Required]
+        [Required, StringLength(100, MinimumLength = 2)]
         public required string Name { get; set; }
 
         [Required]
@@ -12,16 +12,18 @@ namespace PersonalResearchAssistantV5.Models
         [Display(Name = "Contact Number")]
         public required string ContactNumber { get; set; }
 
-        [Required]
+        [Required, StringLength(160)]
         [EmailAddress]
         public required string Email { get; set; }
 
-        [Required]
+        [Required, StringLength(100, MinimumLength = 8)]
         [DataType(DataType.Password)]
         public required string Password { get; set; }
 
         [Required]
-        [Display(Name = "User Type")]
-        public required string UserType { get; set; } // "Admin" or "User"
+        [DataType(DataType.Password)]
+        [Compare(nameof(Password), ErrorMessage = "The passwords do not match.")]
+        [Display(Name = "Confirm password")]
+        public required string ConfirmPassword { get; set; }
     }
 }

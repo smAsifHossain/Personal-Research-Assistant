@@ -1,52 +1,74 @@
-﻿@model PersonalResearchAssistantV5.Models.RegisterViewModel
-
+@model RegisterViewModel
 @{
-    ViewData["Title"] = "Register";
+    ViewData["Title"] = "Request access";
 }
 
-<div class="container">
-    <h2>Register</h2>
+<section class="auth-page auth-page-register page-shell">
+    <div class="auth-aside">
+        <span class="eyebrow eyebrow-light">Join the workspace</span>
+        <h1>Build a research library that works like your memory.</h1>
+        <p>Keep source papers together, inspect metadata, and surface the language that matters.</p>
+        <ol class="mini-steps">
+            <li><span>1</span><div><strong>Request access</strong><small>Create your researcher profile.</small></div></li>
+            <li><span>2</span><div><strong>Get approved</strong><small>An admin verifies the workspace request.</small></div></li>
+            <li><span>3</span><div><strong>Start exploring</strong><small>Upload and analyze your first paper.</small></div></li>
+        </ol>
+    </div>
 
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger">@TempData["Error"]</div>
-    }
+    <div class="auth-panel">
+        <div class="auth-form-wrap auth-form-wide">
+            <a class="back-link" asp-controller="Home" asp-action="Index">← Back to home</a>
+            <span class="eyebrow">Researcher profile</span>
+            <h2>Request workspace access</h2>
+            <p class="form-intro">Your request will be reviewed by an administrator before sign-in is enabled.</p>
 
-    <form asp-action="Register" method="post">
-        <div class="form-group">
-            <label for="name">Name:</label>
-            <input asp-for="Name" class="form-control" required />
+            <form asp-action="Register" method="post" class="form-stack">
+                <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+                <div class="form-grid-two">
+                    <div class="field-group">
+                        <label asp-for="Name">Full name</label>
+                        <input asp-for="Name" autocomplete="name" placeholder="Ada Lovelace" />
+                        <span asp-validation-for="Name"></span>
+                    </div>
+                    <div class="field-group">
+                        <label asp-for="ContactNumber"></label>
+                        <input asp-for="ContactNumber" autocomplete="tel" placeholder="+1 555 0100" />
+                        <span asp-validation-for="ContactNumber"></span>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label asp-for="Email">Institutional email</label>
+                    <input asp-for="Email" autocomplete="email" placeholder="you@university.edu" />
+                    <span asp-validation-for="Email"></span>
+                </div>
+
+                <div class="form-grid-two">
+                    <div class="field-group">
+                        <label asp-for="Password"></label>
+                        <div class="password-field">
+                            <input asp-for="Password" autocomplete="new-password" placeholder="At least 8 characters" />
+                            <button type="button" class="password-toggle" data-password-toggle aria-label="Show password">Show</button>
+                        </div>
+                        <span asp-validation-for="Password"></span>
+                    </div>
+                    <div class="field-group">
+                        <label asp-for="ConfirmPassword"></label>
+                        <input asp-for="ConfirmPassword" autocomplete="new-password" placeholder="Repeat your password" />
+                        <span asp-validation-for="ConfirmPassword"></span>
+                    </div>
+                </div>
+
+                <p class="field-hint">Use 8+ characters with an uppercase letter, lowercase letter, and number.</p>
+                <button type="submit" class="button button-primary button-block">Submit access request <span aria-hidden="true">→</span></button>
+            </form>
+
+            <p class="auth-switch">Already approved? <a asp-action="Login">Sign in</a></p>
         </div>
+    </div>
+</section>
 
-        <div class="form-group">
-            <label for="contact">Contact Number:</label>
-            <input asp-for="ContactNumber" class="form-control" required />
-        </div>
-
-        <div class="form-group">
-            <label for="email">Email:</label>
-            <input asp-for="Email" class="form-control" required />
-        </div>
-
-        <div class="form-group">
-            <label for="password">Password:</label>
-            <input asp-for="Password" type="password" class="form-control" required />
-        </div>
-
-        <div class="form-group">
-            <label>User Type:</label>
-            <select asp-for="UserType" class="form-control">
-                <option value="User">User</option>
-                <option value="Admin">Admin</option>
-            </select>
-        </div>
-
-        <hr />
-
-        <button type="submit" class="btn btn-success">Register</button>
-    </form>
-
-    <hr>
-
-    <p>Already have an account? <a asp-action="Login" asp-controller="Account">Login here</a></p>
-</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

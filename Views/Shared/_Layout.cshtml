@@ -1,48 +1,114 @@
-﻿<!DOCTYPE html>
+@using PersonalResearchAssistantV5.Models
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - PersonalResearchAssistantV5</title>
+    <meta name="description" content="A private workspace for organizing and analyzing research papers." />
+    <title>@ViewData["Title"] · Research Atlas</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/PersonalResearchAssistantV5.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">PersonalResearchAssistantV5</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+        <nav class="site-nav" aria-label="Primary navigation">
+            <a class="brand" asp-controller="Home" asp-action="Index" aria-label="Research Atlas home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" role="img"><path d="M8 7.5h10.5a5.5 5.5 0 0 1 0 11H14l-6 6v-17Z"/><circle cx="19" cy="13" r="2.5"/></svg>
+                </span>
+                <span>Research <strong>Atlas</strong></span>
+            </a>
+
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" data-nav-toggle>
+                <span></span><span></span><span></span>
+                <span class="visually-hidden">Toggle navigation</span>
+            </button>
+
+            <div class="nav-content" id="primary-nav" data-nav-menu>
+                <div class="nav-links">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        @if (User.IsInRole(AppRoles.Admin))
+                        {
+                            <a asp-controller="Home" asp-action="AdminHome">Admin workspace</a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Home" asp-action="UserHome">My library</a>
+                        }
+                    }
+                    else
+                    {
+                        <a asp-controller="Home" asp-action="Index" asp-fragment="features">Features</a>
+                        <a asp-controller="Home" asp-action="Index" asp-fragment="workflow">How it works</a>
+                    }
+                    <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+                </div>
+
+                <div class="nav-actions">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <span class="user-chip">
+                            <span class="user-avatar" aria-hidden="true">@((User.Identity.Name ?? "R")[0].ToString().ToUpperInvariant())</span>
+                            <span>@User.Identity.Name</span>
+                        </span>
+                        <form asp-controller="Account" asp-action="Logout" method="post">
+                            <button class="button button-ghost button-small" type="submit">Sign out</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="button button-ghost button-small" asp-controller="Account" asp-action="Login">Sign in</a>
+                        <a class="button button-primary button-small" asp-controller="Account" asp-action="Register">Request access</a>
+                    }
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2025 - PersonalResearchAssistantV5 - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <main id="main-content" class="site-main">
+        @if (TempData["Success"] is string successMessage)
+        {
+            <div class="toast-message toast-success" role="status" data-toast>
+                <span class="status-dot"></span><span>@successMessage</span>
+                <button type="button" aria-label="Dismiss message" data-dismiss-toast>×</button>
+            </div>
+        }
+        @if (TempData["Error"] is string errorMessage)
+        {
+            <div class="toast-message toast-error" role="alert" data-toast>
+                <span class="status-dot"></span><span>@errorMessage</span>
+                <button type="button" aria-label="Dismiss message" data-dismiss-toast>×</button>
+            </div>
+        }
+        @if (TempData["Info"] is string infoMessage)
+        {
+            <div class="toast-message toast-info" role="status" data-toast>
+                <span class="status-dot"></span><span>@infoMessage</span>
+                <button type="button" aria-label="Dismiss message" data-dismiss-toast>×</button>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div>
+            <a class="brand brand-footer" asp-controller="Home" asp-action="Index">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32"><path d="M8 7.5h10.5a5.5 5.5 0 0 1 0 11H14l-6 6v-17Z"/><circle cx="19" cy="13" r="2.5"/></svg>
+                </span>
+                <span>Research <strong>Atlas</strong></span>
+            </a>
+            <p>A calmer place for serious reading.</p>
+        </div>
+        <div class="footer-links">
+            <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <span>© @DateTime.UtcNow.Year Research Atlas</span>
         </div>
     </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

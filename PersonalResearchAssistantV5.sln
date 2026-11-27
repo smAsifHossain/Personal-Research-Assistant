@@ -5,6 +5,8 @@ VisualStudioVersion = 17.12.35707.178 d17.12
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PersonalResearchAssistantV5", "PersonalResearchAssistantV5.csproj", "{9C8A0774-1D7F-4053-9F0C-F328FC5FFEF8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PersonalResearchAssistantV5.Tests", "tests\PersonalResearchAssistantV5.Tests\PersonalResearchAssistantV5.Tests.csproj", "{2A1F2E61-6C12-4B8A-B3C5-D9FE28701042}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{9C8A0774-1D7F-4053-9F0C-F328FC5FFEF8}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9C8A0774-1D7F-4053-9F0C-F328FC5FFEF8}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9C8A0774-1D7F-4053-9F0C-F328FC5FFEF8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2A1F2E61-6C12-4B8A-B3C5-D9FE28701042}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2A1F2E61-6C12-4B8A-B3C5-D9FE28701042}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2A1F2E61-6C12-4B8A-B3C5-D9FE28701042}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2A1F2E61-6C12-4B8A-B3C5-D9FE28701042}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

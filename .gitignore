@@ -23,6 +23,17 @@ obj/
 *.db
 *.sqlite
 
+# Runtime uploads and local secrets
+App_Data/uploads/*
+!App_Data/uploads/.gitkeep
+wwwroot/uploads/
+.env
+.dotnet-sdk/
+.dotnet10-sdk/
+.dotnet-home/
+.nuget-packages/
+.local-runtime/
+
 # Python files if any
 __pycache__/
 *.pyc

@@ -11,5 +11,8 @@ namespace PersonalResearchAssistantV5.Models
         [Required]
         [DataType(DataType.Password)]
         public required string Password { get; set; }
+
+        [Display(Name = "Keep me signed in")]
+        public bool RememberMe { get; set; }
     }
 }

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Research Atlas frontend demo — explore a synthetic research library in your browser.">
+  <meta name="theme-color" content="#153d35">
+  <title>Research Atlas · Frontend Demo</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <main class="login-view" id="login-view">
+    <section class="login-story" aria-labelledby="demo-title">
+      <div class="story-inner">
+        <a class="brand brand-light" href="./" aria-label="Research Atlas home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="M7 8.5h11.5A4.5 4.5 0 0 1 23 13v11H11.5A4.5 4.5 0 0 1 7 19.5v-11Z"/><path d="M23 13H12.5A5.5 5.5 0 0 0 7 18.5"/><circle cx="23.5" cy="8.5" r="3.5"/></svg>
+          </span>
+          <span>Research <strong>Atlas</strong></span>
+        </a>
+
+        <div class="story-copy">
+          <span class="eyebrow eyebrow-light">Interactive product preview</span>
+          <h1 id="demo-title">A research library you can explore, not just imagine.</h1>
+          <p>Step into a populated workspace, inspect synthetic papers, filter a literature collection, and see how local analysis is presented.</p>
+        </div>
+
+        <div class="story-preview" aria-label="Preview of the demo workspace">
+          <div class="preview-bar"><i></i><i></i><i></i><span>research-atlas / demo library</span></div>
+          <div class="preview-metrics">
+            <div><small>Sample papers</small><strong>12</strong></div>
+            <div><small>Research areas</small><strong>7</strong></div>
+            <div><small>Pages indexed</small><strong>1,746</strong></div>
+          </div>
+          <div class="preview-paper preview-paper-featured"><span>ML</span><div><strong>Reliable RAG for Scholarly Work</strong><small>AI systems · analyzed</small></div><b>84%</b></div>
+          <div class="preview-paper"><span>CV</span><div><strong>Domain Adaptation for Damage Assessment</strong><small>Computer vision · reviewed</small></div><b>71%</b></div>
+          <div class="preview-paper"><span>SE</span><div><strong>Human-in-the-Loop Evidence Synthesis</strong><small>Research methods · reading</small></div><b>46%</b></div>
+        </div>
+
+        <p class="story-note">Synthetic records only. No personal information or uploaded files are sent anywhere.</p>
+      </div>
+    </section>
+
+    <section class="login-panel" aria-labelledby="login-title">
+      <div class="login-card">
+        <span class="demo-pill">Frontend demo</span>
+        <h2 id="login-title">Open the sample workspace</h2>
+        <p class="login-intro">Use the public demo account below. This sign-in is a presentation interaction, not real authentication.</p>
+
+        <div class="credential-card">
+          <div><span>Email</span><code>demo@researchatlas.app</code></div>
+          <button type="button" data-copy="demo@researchatlas.app" aria-label="Copy demo email">Copy</button>
+          <div><span>Password</span><code>ResearchDemo!</code></div>
+          <button type="button" data-copy="ResearchDemo!" aria-label="Copy demo password">Copy</button>
+        </div>
+
+        <form id="login-form" class="login-form" novalidate>
+          <label>
+            <span>Email address</span>
+            <input id="email" name="email" type="email" value="demo@researchatlas.app" autocomplete="username" required>
+          </label>
+          <label>
+            <span>Password</span>
+            <span class="password-wrap">
+              <input id="password" name="password" type="password" value="ResearchDemo!" autocomplete="current-password" required>
+              <button type="button" id="password-toggle" class="text-button" aria-label="Show password">Show</button>
+            </span>
+          </label>
+          <p class="form-error" id="login-error" role="alert" aria-live="polite"></p>
+          <button class="button button-primary button-full" type="submit">Enter demo workspace</button>
+        </form>
+
+        <div class="login-divider"><span>About access</span></div>
+        <button class="button button-secondary button-full" type="button" data-open-dialog="access-dialog">Requesting a real workspace</button>
+        <p class="privacy-line"><span aria-hidden="true">◇</span> Runs entirely in this browser · resets automatically</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="app-shell" id="app-view" hidden>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand brand-light sidebar-brand" href="./" aria-label="Research Atlas demo">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M7 8.5h11.5A4.5 4.5 0 0 1 23 13v11H11.5A4.5 4.5 0 0 1 7 19.5v-11Z"/><path d="M23 13H12.5A5.5 5.5 0 0 0 7 18.5"/><circle cx="23.5" cy="8.5" r="3.5"/></svg>
+        </span>
+        <span>Research <strong>Atlas</strong></span>
+      </a>
+
+      <nav class="side-nav" aria-label="Demo navigation">
+        <span class="nav-label">Workspace</span>
+        <button class="side-link is-active" type="button" data-view="library"><span aria-hidden="true">▤</span>Library</button>
+        <button class="side-link" type="button" data-view="insights"><span aria-hidden="true">⌁</span>Insights</button>
+        <span class="nav-label">Demo</span>
+        <button class="side-link" type="button" data-view="guide"><span aria-hidden="true">◎</span>How it works</button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="demo-account"><span class="avatar">AR</span><div><strong>Alex Rivera</strong><small>Demo researcher</small></div></div>
+        <button class="side-link logout-button" id="logout-button" type="button"><span aria-hidden="true">↪</span>Leave demo</button>
+      </div>
+    </aside>
+
+    <button class="sidebar-scrim" id="sidebar-scrim" type="button" aria-label="Close navigation" tabindex="-1"></button>
+
+    <div class="app-content">
+      <header class="topbar">
+        <button class="menu-button" id="menu-button" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+        <div class="topbar-context"><span class="context-label">DEMO WORKSPACE</span><strong id="current-section">My library</strong></div>
+        <div class="topbar-actions">
+          <button class="button button-secondary button-small" type="button" id="reset-button">Reset demo</button>
+          <span class="avatar avatar-light">AR</span>
+        </div>
+      </header>
+
+      <div class="demo-banner" role="note">
+        <span class="banner-icon" aria-hidden="true">i</span>
+        <p><strong>You are viewing a public frontend prototype.</strong> All papers and analysis are synthetic; interactions stay in this tab.</p>
+        <button type="button" data-open-dialog="access-dialog">Learn more</button>
+      </div>
+
+      <main class="workspace" id="main-content">
+        <section class="view-panel is-visible" id="library-view" data-panel="library" aria-labelledby="library-heading">
+          <header class="page-heading">
+            <div><span class="eyebrow">Research workspace</span><h1 id="library-heading">Good to see you, Alex.</h1><p>Continue your reading queue or explore recurring concepts across the sample library.</p></div>
+            <button class="button button-primary" type="button" data-open-dialog="upload-dialog">Add a paper</button>
+          </header>
+
+          <div class="stat-grid" id="stat-grid"></div>
+
+          <section class="focus-grid" aria-label="Workspace summary">
+            <article class="focus-card reading-card">
+              <div class="card-heading"><div><span class="section-label">CONTINUE READING</span><h2>Current focus</h2></div><span class="topic-badge">AI systems</span></div>
+              <h3>Reliable Retrieval-Augmented Generation for Scholarly Work</h3>
+              <p>A synthetic evaluation of retrieval quality, citation grounding, and failure detection in literature-focused assistants.</p>
+              <div class="progress-meta"><span>Reading progress</span><strong>84%</strong></div>
+              <div class="progress-track"><span style="width:84%"></span></div>
+              <button class="text-link" type="button" data-paper-id="3">Open analysis</button>
+            </article>
+            <article class="focus-card concept-card">
+              <span class="section-label">CONCEPT PULSE</span><h2>What keeps appearing</h2>
+              <div class="concept-list" id="concept-list"></div>
+              <button class="text-link" type="button" data-view="insights">Explore all insights</button>
+            </article>
+          </section>
+
+          <section class="library-section" aria-labelledby="collection-heading">
+            <div class="section-heading-row"><div><span class="section-label">SYNTHETIC COLLECTION</span><h2 id="collection-heading">Paper library</h2></div><span class="result-count" id="result-count"></span></div>
+            <div class="library-toolbar">
+              <label class="search-box"><span aria-hidden="true">⌕</span><span class="visually-hidden">Search papers</span><input id="paper-search" type="search" placeholder="Search titles, topics, or keywords"></label>
+              <label class="select-wrap"><span class="visually-hidden">Filter by topic</span><select id="topic-filter"><option value="all">All topics</option></select></label>
+              <label class="select-wrap"><span class="visually-hidden">Sort papers</span><select id="paper-sort"><option value="recent">Recently added</option><option value="title">Title A–Z</option><option value="progress">Reading progress</option></select></label>
+            </div>
+            <div class="paper-table-wrap">
+              <table class="paper-table">
+                <thead><tr><th>Paper</th><th>Topic</th><th>Year</th><th>Progress</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody id="paper-table-body"></tbody>
+              </table>
+              <div class="empty-state" id="empty-state" hidden><span>⌕</span><h3>No matching papers</h3><p>Try a broader title, topic, or keyword.</p></div>
+            </div>
+          </section>
+        </section>
+
+        <section class="view-panel" id="insights-view" data-panel="insights" aria-labelledby="insights-heading" hidden>
+          <header class="page-heading"><div><span class="eyebrow">Library intelligence</span><h1 id="insights-heading">Patterns across the reading list.</h1><p>A browser-rendered overview of the synthetic dataset—not an AI-generated research conclusion.</p></div></header>
+          <div class="insight-layout">
+            <article class="insight-card insight-card-wide"><span class="section-label">TOPIC COVERAGE</span><h2>Research areas in this library</h2><div class="topic-bars" id="topic-bars"></div></article>
+            <article class="insight-card"><span class="section-label">READING STATUS</span><h2>Queue health</h2><div class="donut-wrap"><div class="donut" id="reading-donut"><span><strong id="reviewed-count">0</strong><small>reviewed</small></span></div><ul id="status-legend"></ul></div></article>
+            <article class="insight-card"><span class="section-label">RECURRING LANGUAGE</span><h2>Top concepts</h2><div class="keyword-cloud" id="keyword-cloud"></div></article>
+            <article class="insight-card insight-card-wide"><span class="section-label">COLLECTION NOTES</span><h2>What this demo illustrates</h2><div class="note-grid"><p><strong>Cross-topic browsing</strong><span>Move from broad research areas to a specific paper without leaving the workspace.</span></p><p><strong>Transparent analysis</strong><span>Metadata, keywords, and summaries are presented as inspectable fields.</span></p><p><strong>Privacy-first prototype</strong><span>No network request is made when filtering, opening, or adding a demo paper.</span></p></div></article>
+          </div>
+        </section>
+
+        <section class="view-panel" id="guide-view" data-panel="guide" aria-labelledby="guide-heading" hidden>
+          <header class="page-heading"><div><span class="eyebrow">Product guide</span><h1 id="guide-heading">A convincing demo, with honest boundaries.</h1><p>This GitHub Pages version is designed to communicate the product without operating a server or collecting research data.</p></div></header>
+          <div class="guide-grid">
+            <article class="guide-card guide-card-dark"><span>01</span><h2>Explore the library</h2><p>Search twelve synthetic papers, filter by field, sort the reading queue, and inspect detailed analysis views.</p></article>
+            <article class="guide-card"><span>02</span><h2>Try an upload</h2><p>Select a PDF to add its filename to this tab. The file is never uploaded, read, or stored.</p></article>
+            <article class="guide-card"><span>03</span><h2>Review insights</h2><p>See topic distribution and recurring keywords calculated from the bundled demo records.</p></article>
+          </div>
+          <section class="boundary-card"><div><span class="section-label">FRONTEND-ONLY BOUNDARIES</span><h2>What the public demo deliberately does not do</h2></div><ul><li>No real user accounts or secure authentication</li><li>No database, server, or permanent storage</li><li>No PDF text extraction in the hosted demo</li><li>No AI, semantic search, or external paper discovery</li><li>No collection of access requests or personal information</li></ul></section>
+        </section>
+      </main>
+
+      <footer class="app-footer"><span>Research Atlas frontend demo</span><a href="https://github.com/smAsifHossain/Personal-Research-Assistant" target="_blank" rel="noreferrer">View source on GitHub</a></footer>
+    </div>
+  </div>
+
+  <dialog class="modal" id="paper-dialog" aria-labelledby="paper-dialog-title">
+    <div class="modal-header"><div><span class="section-label">PAPER ANALYSIS</span><h2 id="paper-dialog-title"></h2></div><button class="modal-close" type="button" data-close-dialog aria-label="Close paper analysis">×</button></div>
+    <div class="paper-meta" id="paper-meta"></div>
+    <div class="analysis-summary"><span class="section-label">SYNTHETIC SUMMARY</span><p id="paper-summary"></p></div>
+    <div class="analysis-grid"><div><span>Method</span><p id="paper-method"></p></div><div><span>Illustrative finding</span><p id="paper-finding"></p></div></div>
+    <div class="keyword-section"><span class="section-label">KEY CONCEPTS</span><div class="keyword-list" id="paper-keywords"></div></div>
+    <p class="modal-disclaimer">This content is fabricated for interface demonstration and must not be cited as research evidence.</p>
+  </dialog>
+
+  <dialog class="modal modal-small" id="upload-dialog" aria-labelledby="upload-title">
+    <div class="modal-header"><div><span class="section-label">BROWSER-ONLY INTERACTION</span><h2 id="upload-title">Add a demo paper</h2></div><button class="modal-close" type="button" data-close-dialog aria-label="Close upload dialog">×</button></div>
+    <p>Select a PDF to add its filename to the on-screen library. The browser will not upload or read the file.</p>
+    <form id="upload-form" class="upload-form">
+      <label class="drop-field"><input id="demo-file" type="file" accept="application/pdf,.pdf" required><span class="upload-icon">＋</span><strong id="file-label">Choose a PDF</strong><small>Filename only · nothing leaves this tab</small></label>
+      <p class="form-error" id="upload-error" role="alert"></p>
+      <button class="button button-primary button-full" type="submit">Add to demo library</button>
+    </form>
+  </dialog>
+
+  <dialog class="modal modal-small" id="access-dialog" aria-labelledby="access-title">
+    <div class="modal-header"><div><span class="section-label">PUBLIC PREVIEW</span><h2 id="access-title">No data requests are collected here</h2></div><button class="modal-close" type="button" data-close-dialog aria-label="Close information dialog">×</button></div>
+    <p>This GitHub Pages deployment is a frontend showcase. It has no registration database and does not accept personal details or research files.</p>
+    <div class="access-options"><a class="button button-primary button-full" href="https://github.com/smAsifHossain/Personal-Research-Assistant/issues" target="_blank" rel="noreferrer">Contact through GitHub Issues</a><button class="button button-secondary button-full" type="button" data-close-dialog>Continue exploring demo</button></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-message"></span><button type="button" id="toast-close" aria-label="Dismiss notification">×</button></div>
+</body>
+</html>

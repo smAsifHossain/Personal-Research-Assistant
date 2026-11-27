@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\build\PersonalResearchAssistantV5.props" />
-</Project>
