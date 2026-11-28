@@ -2,329 +2,133 @@
 
 # Research Atlas
 
-**A full-stack personal research assistant for organizing papers, finding evidence, and keeping source-linked notes.**
+**A personal research assistant for turning a PDF library into evidence you can cite.**
 
-Research Atlas is an ASP.NET Core application with private PDF libraries, page-level
-evidence search, reading queues, and research notes. Researchers can return to the
-passage behind a finding and export their notes for a literature review. Core
-research features run without an AI provider or paid API.
+Organize papers, find passages across your library, and keep page-linked notes for your next literature review.
 
-<p>
-  <a href="https://smasifhossain.github.io/Personal-Research-Assistant/"><img alt="Open the Research Atlas live demo" src="https://img.shields.io/badge/Live%20demo-Open-17634a?style=flat&amp;logo=githubpages&amp;logoColor=white&amp;labelColor=102d26"></a>
-  <a href="https://github.com/smAsifHossain/Personal-Research-Assistant/actions/workflows/deploy-pages.yml"><img alt="GitHub Pages deployment status" src="https://github.com/smAsifHossain/Personal-Research-Assistant/actions/workflows/deploy-pages.yml/badge.svg"></a>
-  <a href="PersonalResearchAssistantV5.csproj"><img alt="ASP.NET Core on .NET 10" src="https://img.shields.io/badge/.NET-10.0-512bd4?style=flat&amp;logo=dotnet&amp;logoColor=white&amp;labelColor=231942"></a>
-  <a href="compose.yml"><img alt="Full-stack ASP.NET Core and MySQL architecture" src="https://img.shields.io/badge/Architecture-Full--stack-c68a2b?style=flat&amp;logo=docker&amp;logoColor=white&amp;labelColor=5c3d10"></a>
-</p>
+<a href="https://research-atlas-69lq.onrender.com/"><img alt="Open Research Atlas" src="https://img.shields.io/badge/Research%20Atlas-Live%20app-17634a?style=flat&amp;labelColor=102d26"></a>
+<a href="https://github.com/smAsifHossain/Personal-Research-Assistant/actions/workflows/verify-container.yml"><img alt="Container verification" src="https://github.com/smAsifHossain/Personal-Research-Assistant/actions/workflows/verify-container.yml/badge.svg"></a>
+<a href="PersonalResearchAssistantV5.csproj"><img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512bd4?style=flat&amp;logo=dotnet"></a>
 
-[Live demo](https://smasifhossain.github.io/Personal-Research-Assistant/) | [Features](#main-features) | [Architecture](#architecture) | [Run locally](#run-locally)
-
-If Research Atlas is useful or interesting, consider [starring the repository](https://github.com/smAsifHossain/Personal-Research-Assistant).
+[Open the app](https://research-atlas-69lq.onrender.com/) · [Try the sample workspace](https://research-atlas-69lq.onrender.com/demo/) · [Features](#features) · [Run locally](#run-locally) · [Deploy](#deploy-your-own-instance)
 
 </div>
 
----
+## Try Research Atlas
 
-## What Research Atlas does
-
-Research Atlas gives researchers one place to request workspace access, maintain a
-private paper library, inspect document metadata and extracted text, review keyword
-frequency, and control who can access stored research material. Administrators can
-approve accounts, monitor workspace activity, and manage users and documents from a
-separate role-specific dashboard.
-
-The application is built as a conventional full-stack system: Razor views and
-ASP.NET Core MVC handle the web experience, Identity manages authentication and
-roles, and Entity Framework Core stores the library in MySQL or PostgreSQL.
-PdfPig extracts text on the application server.
-
-The repository includes a populated demonstration workspace served by the ASP.NET
-application at `/demo/` and published at the link above for convenient product
-evaluation.
-
-## Demo account
-
-Use this presentation account on the
-[live demo](https://smasifhossain.github.io/Personal-Research-Assistant/):
-
-| Email | Password |
-| --- | --- |
-| `demo@researchatlas.app` | `ResearchDemo!` |
-
-These credentials are intentionally public and open the synthetic demonstration
-workspace. Production users authenticate through ASP.NET Core Identity. When the
-application runs locally, entering the demo credentials on its standard login opens
-the integrated `/demo/` workspace without creating a database user.
-
-## Main features
-
-### Accounts and workspace access
-
-- ASP.NET Core Identity with administrator and researcher roles.
-- Approval-gated account registration and role-aware dashboards.
-- Secure cookie authentication, lockout protection, antiforgery validation, and
-  ownership-aware authorization.
-- Administrator controls for approving accounts and managing workspace users and files.
-
-### Research library and document analysis
-
-- Private PDF storage in the database, with compatibility for earlier disk uploads.
-- PDF signature, extension, and 20 MiB size validation with duplicate detection.
-- Page-level text indexing, metadata extraction, and keyword frequency with PdfPig.
-- Ownership-aware download, analysis, and deletion authorization.
-- Entity Framework Core migrations for MySQL and PostgreSQL.
-- Docker Compose setup for local development.
-
-### Personal research tools
-
-- Organize papers by collection and tags. Track unread, reading, and reviewed papers.
-- Search titles, authors, tags, DOIs, and notes. Find exact phrases across indexed
-  PDF pages and open any result at its source page.
-- Save notes with optional PDF page numbers and export a collection notebook in Markdown.
-- Edit citation metadata and download individual BibTeX records.
-
-## How Research Atlas works
-
-1. **Request access.** A researcher submits an account request through the ASP.NET
-   application. Identity validates and stores the account without assigning access.
-2. **Approve the researcher.** An administrator reviews the request and assigns the
-   researcher role before the account can enter its dashboard.
-3. **Build a private library.** Upload a PDF, organize it into a collection, and update its reading status.
-4. **Find evidence.** Search the indexed text and open a matching page to check the surrounding context.
-5. **Keep a record.** Save a page-linked note, then export a notebook or BibTeX citation for use in your writing.
-
-### Demonstration workspace
-
-The hosted demonstration uses the same product interface with an embedded sample
-library. Search, filters, sorting, detail views, and insights operate on the
-in-memory dataset. Selecting a PDF creates a temporary card from its filename only;
-the browser does not upload, open, or retain the file. Reset restores the original
-sample records, and `sessionStorage` holds only whether the presentation is open.
-
-Every paper, author, summary, method, and finding in the public demo is fabricated
-for interface demonstration and must not be cited as academic evidence.
+- **Explore the sample library.** On the [live sign-in page](https://research-atlas-69lq.onrender.com/Account/Login), select **Use demo**, then **Sign in**. The demo account uses the public credentials `demo@researchatlas.app` and `ResearchDemo!`. Its synthetic library runs in your browser. It is also available through [GitHub Pages](https://smasifhossain.github.io/Personal-Research-Assistant/).
+- **Start a private library.** [Request access](https://research-atlas-69lq.onrender.com/Account/Register). After a workspace administrator approves your account, you can upload your own PDFs and save your work. The hosted app may take a minute to wake after inactivity.
 
 ## Product walkthrough
 
-The walkthrough below was captured from the running Research Atlas application. It
-covers sign-in, the populated library, search, paper analysis, collection insights,
-and the product guide.
+Open a library, search for a phrase across PDF pages, and follow a result to its source and notes. The recording starts on the hosted app and continues in a local research workspace populated with synthetic papers.
 
-![Animated walkthrough of the working Research Atlas application](docs/assets/research-atlas-walkthrough.gif)
+![Research Atlas walkthrough showing sign-in, the PDF library, evidence search, and page-linked notes](docs/assets/research-atlas-walkthrough.gif)
 
 <details>
-<summary><strong>View static interface captures</strong></summary>
+<summary>View interface screenshots</summary>
 
-### Unified login and demo access
+### Sign in and open the demo
 
-![Research Atlas unified login with the public demo account](docs/assets/unified-login.png)
+![Research Atlas sign-in with its integrated demo option](docs/assets/unified-login.png)
 
-### Populated research workspace
+### Explore the sample library
 
-![Research Atlas demo workspace with synthetic papers and insights](docs/assets/demo-dashboard.png)
+![The Research Atlas public demo with a populated sample library](docs/assets/demo-dashboard.png)
 
 </details>
 
+## Features
+
+| Feature | What you can do |
+| --- | --- |
+| **Private PDF library** | Upload PDFs and organize them with collections, tags, and unread, reading, or reviewed status. |
+| **Page-level evidence search** | Search words or phrases across indexed PDF text, narrow by collection, and open the matching page with the surrounding text. |
+| **Paper analysis** | Extract document metadata and text, inspect frequently used terms, and edit citation details. |
+| **Source-linked notes** | Attach observations to a paper or a specific page and find them again through library search. |
+| **Research exports** | Export a collection notebook in Markdown or download a paper citation in BibTeX. |
+| **Workspace administration** | Review access requests and manage member accounts through a role-based dashboard. |
+
+A literature review can start with a collection, continue with a search such as **sample size**, and end with a notebook of passages and notes to check while writing. PdfPig extracts text on the application server. The research workflow requires no AI provider or paid API.
+
 ## Architecture
 
-```text
-Browser
-  |
-  v
-ASP.NET Core MVC + Identity
-  |
-  +----> Registration, authentication, roles, and approval workflow
-  +----> Razor dashboards and controllers
-  +----> Entity Framework Core --------------------> MySQL or PostgreSQL
-  +----> Private PDFs, page text, and notes -------> Database
-  +----> Metadata and per-page text extraction ----> PdfPig
-  +----> Demonstration workspace ------------------> /demo/
-```
+| Layer | Technology |
+| --- | --- |
+| Web application | ASP.NET Core MVC on .NET 10, Razor, CSS, and JavaScript |
+| Authentication | ASP.NET Core Identity with approval-gated researcher and administrator roles |
+| Persistence | Entity Framework Core with PostgreSQL or MySQL |
+| PDF processing | PdfPig for metadata, per-page text extraction, and keyword analysis |
+| Hosting | Render Free for the Docker app and Neon Free for PostgreSQL |
 
-The application server coordinates authentication, authorization, persistence, and
-document processing. New PDFs and their indexed pages are stored in the database.
-MySQL installations can still read earlier disk uploads. Open an older paper and
-choose **Index PDF** to make its text searchable.
+The database stores accounts, uploaded PDFs, page text, and research notes. Application authorization governs access to the files and notes. Startup applies the database migrations. The sample workspace uses browser-side data and can also run from GitHub Pages.
 
 ## Run locally
 
-### Full application with Docker
+### Docker Compose
 
-Docker is the simplest way to run the ASP.NET application and MySQL together:
+Clone the repository and create the environment file.
 
 ```bash
 git clone https://github.com/smAsifHossain/Personal-Research-Assistant.git
 cd Personal-Research-Assistant
 cp .env.example .env
+```
+
+On PowerShell, use `Copy-Item .env.example .env` for the last command. Edit `.env` and set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `MYSQL_APP_PASSWORD`, and `MYSQL_ROOT_PASSWORD`. Then start the application and MySQL.
+
+```bash
 docker compose up --build
 ```
 
-On Windows PowerShell, create the environment file with:
+Open [http://localhost:8080](http://localhost:8080) and sign in as the administrator. The named MySQL volume preserves your library across container restarts.
 
-```powershell
-Copy-Item .env.example .env
-```
+### .NET SDK and MySQL
 
-Replace the example administrator and database passwords in `.env`, then open
-`http://localhost:8080`. Docker volumes preserve the MySQL database and private PDF
-uploads between container restarts.
-
-### Full application without Docker
-
-Requirements:
-
-- .NET 10 SDK
-- MySQL 8.4 or later
-
-The development configuration expects this local database connection:
-
-```text
-server=localhost;port=3306;database=personal_research_db;user=research_app;password=research_dev
-```
-
-Create that database and user, then configure the first administrator with .NET
-user secrets:
+Install the .NET 10 SDK and create the MySQL database and application user. [The development configuration](appsettings.Development.json) lists the default database name and local credentials. Use .NET user secrets to override the connection if needed.
 
 ```powershell
 dotnet user-secrets set "BootstrapAdmin:Enabled" "true"
 dotnet user-secrets set "BootstrapAdmin:Email" "admin@example.com"
 dotnet user-secrets set "BootstrapAdmin:Password" "ReplaceWithAStrongPassword123"
-dotnet user-secrets set "BootstrapAdmin:Name" "Workspace administrator"
-dotnet restore
 dotnet run --launch-profile http
 ```
 
-Open `http://localhost:5032`. The standard login supports both real local accounts
-and the public presentation credentials.
+Open [http://localhost:5032](http://localhost:5032). To use PostgreSQL locally, set `Database:Provider` to `PostgreSQL` and `ConnectionStrings:DefaultConnection` to the PostgreSQL connection string.
 
-## Environment configuration
+## Deploy your own instance
 
-Copy `.env.example` to `.env` for Docker-based development and change every example
-password before starting the services.
-
-| Variable | Purpose |
-| --- | --- |
-| `BOOTSTRAP_ADMIN_EMAIL` | Email used to create or promote the first administrator |
-| `BOOTSTRAP_ADMIN_PASSWORD` | Initial administrator password; keep it private |
-| `BOOTSTRAP_ADMIN_NAME` | Display name for the bootstrap administrator |
-| `MYSQL_APP_PASSWORD` | Password shared by the application and its MySQL user |
-| `MYSQL_ROOT_PASSWORD` | Local MySQL root password used by the container health check |
-
-Never commit `.env`, user secrets, private research papers, database files, or
-runtime uploads.
-
-## Deployment
-
-The no-cost setup uses [Render Free](https://render.com/docs/free)
-to run the ASP.NET Core Docker image and [Neon Free PostgreSQL](https://neon.com/blog/neon-free-plan-1-gb-per-project)
-for accounts, PDFs, search text, and notes. One service and one database support a
-personal library or a small, approval-gated group.
+The hosted setup uses [Render Free](https://render.com/docs/free) for the application and [Neon Free](https://neon.com/docs/introduction/plans) for the database. [`render.yaml`](render.yaml) defines the Docker service, the `/healthz` check, and a 100 MiB cap on stored PDF content.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FsmAsifHossain%2FPersonal-Research-Assistant)
 
-1. Create a Neon Free project and use its direct PostgreSQL connection.
-2. Open the Render deployment link and review the Free web service defined in
-   [`render.yaml`](render.yaml). Render supplies the port and checks `/healthz`.
-3. Provide the initial settings through the hosting dashboard. Use an email that
-   has not already registered with Research Atlas.
+1. Create a Neon Free PostgreSQL project and copy its direct .NET connection string.
+2. Open the repository as a Render Blueprint. Confirm that the instance is set to **Free**.
+3. Enter the following values in Render.
 
    | Setting | Value |
    | --- | --- |
-   | `ConnectionStrings__DefaultConnection` | Npgsql secret in the form `Host=…;Database=…;Username=…;Password=…;SSL Mode=VerifyFull` |
-   | `BootstrapAdmin__Enabled` | `true` for initial account creation |
-   | `BootstrapAdmin__Email`, `BootstrapAdmin__Password` | Private initial administrator credentials |
+   | `ConnectionStrings__DefaultConnection` | Direct Npgsql connection string with TLS verification |
+   | `BootstrapAdmin__Enabled` | `true` for the first startup |
+   | `BootstrapAdmin__Email` | Email for the initial administrator |
+   | `BootstrapAdmin__Password` | Private initial administrator password |
 
-4. Sign in as the administrator and approve your researcher account. Disable
-   bootstrapping after the administrator is created.
+4. Deploy the blueprint, sign in to confirm the administrator exists, and set `BootstrapAdmin__Enabled` to `false`. Approve researcher accounts from the admin dashboard.
 
-The app runs database migrations at startup. PostgreSQL stores the cookie key ring
-and the library, so both survive container restarts. Use a single web instance to
-enforce the upload cap. Free tiers have quotas and cold starts. Keep Render on the
-Free instance with no payment method, keep Neon on the Free plan, and keep periodic
-exports. Redeploy manually from Render when you want to publish a new commit.
+The blueprint uses manual deploys. Keep provider credentials in the hosting dashboard or local secrets. The free tiers have storage and usage quotas, and Render may sleep during idle periods.
 
-Existing MySQL deployments can upgrade in place. Selecting PostgreSQL creates a
-separate database. To move an existing library, transfer the data separately.
+## Development and limits
 
-The repository additionally includes a GitHub Pages workflow that publishes the
-synthetic demonstration workspace from `docs/`. That workflow contains no private
-application data or backend credentials.
-
-## Commands
-
-```powershell
-dotnet restore
-dotnet build PersonalResearchAssistantV5.sln --configuration Release
-dotnet test PersonalResearchAssistantV5.sln --configuration Release
-dotnet format --verify-no-changes
-node --check docs/app.js
-docker compose up --build
-```
-
-The frontend syntax check requires Node.js, but the deployed demo itself has no
-Node.js runtime dependency.
-
-## Tests
-
-Run the automated suite with:
-
-```powershell
+```bash
 dotnet test PersonalResearchAssistantV5.sln --configuration Release
 ```
 
-The xUnit suite verifies that:
+The repository includes xUnit coverage for database migrations, PDF processing, and upload validation, plus a CI workflow that verifies the Docker build and PostgreSQL startup.
 
-- Entity Framework migrations generate the expected MySQL and PostgreSQL schemas without a live
-  database connection.
-- PDF analysis extracts metadata, preserves page numbers, and counts keyword frequency.
-- The legacy disk storage path remains outside the public web root for new writes by the local storage adapter.
-- Invalid file extensions and non-PDF signatures are rejected.
-
-## Repository layout
-
-```text
-docs/                         Synthetic demonstration workspace and sample data
-docs/assets/                  README walkthrough GIF and interface screenshots
-.github/workflows/            GitHub Pages deployment workflow
-Controllers/                  MVC authentication, dashboard, and PDF actions
-Data/                         EF Core context, migrations, and startup seeding
-Models/                       Identity, PDF, role, and view models
-Services/                     Private PDF storage and local PDF analysis
-Views/                        Razor pages for the Research Atlas application
-App_Data/uploads/             Legacy private PDF uploads
-tests/                        xUnit migration, storage, and analysis tests
-Dockerfile                    Multi-stage, non-root ASP.NET image
-compose.yml                   Application, MySQL, and persistent volumes
-```
-
-## Privacy and data boundaries
-
-The full application processes account information and uploaded research files.
-Uploaded PDFs and their text are stored privately and require an authorized
-account for download or analysis. Notes and notebook exports are owner-only. A
-production deployment must publish its own privacy, retention, deletion, backup,
-and incident-response policies.
-
-The hosted demonstration workspace:
-
-- does not create accounts or authenticate users;
-- does not collect names, email addresses, or access requests;
-- does not upload, open, analyze, or store selected PDF files;
-- does not send the synthetic library to an API or database;
-- does not use third-party analytics; and
-- stores only the demo's open/closed state in the tab's `sessionStorage`.
-
-## Known limitations
-
-- Demonstration-workspace changes disappear when the dataset is reset or the tab
-  session ends.
-- The demonstration PDF interaction uses only the selected filename and performs no
-  analysis.
-- Evidence search matches words and exact phrases. The index covers up to 150
-  pages and one million extracted characters per PDF.
-- Encrypted, damaged, or image-only PDFs may not yield usable extracted text.
-- Production hosting, monitoring, backups, and data-retention controls for the
-  server deployment are the operator's responsibility.
+- Uploads are capped at 20 MiB per PDF. The text index processes up to 150 pages and one million extracted characters per file.
+- Text extraction works best on PDFs with a text layer. Scanned image pages require OCR before indexing.
+- The sample workspace uses fictional titles and findings. An approved account lets you save private PDFs and notes and download exports.
 
 ## Author
 
-Developed by [S M Asif Hossain](https://www.linkedin.com/in/smasifhossain/).
+Developed by [S M Asif Hossain](https://github.com/smAsifHossain).
