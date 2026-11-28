@@ -7,11 +7,9 @@ RUN dotnet publish PersonalResearchAssistantV5.csproj -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
-RUN addgroup --system research && adduser --system --ingroup research research \
-    && mkdir -p /app/App_Data/uploads \
-    && chown -R research:research /app
-COPY --from=build --chown=research:research /app/publish .
-COPY --from=build --chown=research:research /src/docs/index.html /src/docs/app.js /src/docs/styles.css /src/docs/favicon.svg ./docs/
-USER research
+RUN mkdir -p /app/App_Data/uploads && chown "$APP_UID" /app/App_Data/uploads
+COPY --from=build /app/publish .
+COPY --from=build /src/docs/index.html /src/docs/app.js /src/docs/styles.css /src/docs/favicon.svg ./docs/
+USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "PersonalResearchAssistantV5.dll"]

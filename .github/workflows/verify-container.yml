@@ -34,6 +34,7 @@ jobs:
       - name: Build the deployment image
         run: docker build --tag research-atlas-ci .
       - name: Verify startup and public demo
+        id: startup
         run: |
           docker run --detach --name atlas-ci --network host \
             -e PORT=8080 \
@@ -51,5 +52,5 @@ jobs:
           curl --fail --silent --show-error http://localhost:8080/demo/ --output /tmp/atlas-demo.html
           grep -F 'Enter demo workspace' /tmp/atlas-demo.html
       - name: Show application logs on failure
-        if: failure()
+        if: failure() && steps.startup.outcome == 'failure'
         run: docker logs atlas-ci
