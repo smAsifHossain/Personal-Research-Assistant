@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://www.schemastore.org/render-blueprint.json
+services:
+  - type: web
+    name: research-atlas
+    runtime: docker
+    plan: free
+    autoDeployTrigger: "off"
+    region: virginia
+    healthCheckPath: /healthz
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__Provider
+        value: PostgreSQL
+      - key: Hosting__ProxyTerminatesHttps
+        value: "true"
+      - key: Library__StorageLimitMiB
+        value: "100"
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: BootstrapAdmin__Enabled
+        sync: false
+      - key: BootstrapAdmin__Email
+        sync: false
+      - key: BootstrapAdmin__Password
+        sync: false

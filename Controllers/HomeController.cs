@@ -43,7 +43,7 @@ public sealed class HomeController : Controller
     public IActionResult Privacy() => View();
 
     [Authorize(Roles = AppRoles.User)]
-    public async Task<IActionResult> UserHome()
+    public async Task<IActionResult> UserHome(string? q, string? collection, ReadingStatus? status, CancellationToken token)
     {
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
@@ -51,16 +51,43 @@ public sealed class HomeController : Controller
             return Challenge();
         }
 
-        var uploadedPdfs = await _context.UserPdfs
+        var papers = _context.UserPdfs
             .AsNoTracking()
-            .Where(pdf => pdf.UserId == user.Id)
-            .OrderByDescending(pdf => pdf.Id)
-            .ToListAsync();
+            .Where(pdf => pdf.UserId == user.Id);
+        var counts = await papers.GroupBy(paper => paper.ReadingStatus)
+            .Select(group => new { Status = group.Key, Count = group.Count() }).ToListAsync(token);
+        var collections = await papers.Where(paper => paper.Collection != null)
+            .Select(paper => paper.Collection!).Distinct().OrderBy(name => name).ToListAsync(token);
+        var query = ResearchLibrary.NormalizeSearchText(q ?? "");
+        query = query[..Math.Min(query.Length, 100)];
+        collection ??= "";
+        var filtered = papers;
+        if (collection.Length > 0)
+            filtered = filtered.Where(paper => paper.Collection == collection);
+        if (status.HasValue && Enum.IsDefined(status.Value))
+            filtered = filtered.Where(paper => paper.ReadingStatus == status);
+        if (query.Length > 0)
+        {
+            var term = query.ToLowerInvariant();
+            filtered = filtered.Where(paper => paper.FileName.ToLower().Contains(term)
+                || (paper.Title ?? "").ToLower().Contains(term)
+                || (paper.Authors ?? "").ToLower().Contains(term)
+                || (paper.Tags ?? "").ToLower().Contains(term)
+                || (paper.Doi ?? "").ToLower().Contains(term)
+                || paper.Notes.Any(note => note.Text.ToLower().Contains(term)));
+        }
 
         return View(new UserHomeViewModel
         {
             User = user,
-            UploadedPdfs = uploadedPdfs
+            UploadedPdfs = await filtered.OrderByDescending(paper => paper.Id).ToListAsync(token),
+            Query = query,
+            Collection = collection,
+            Collections = collections,
+            Status = status,
+            Total = counts.Sum(item => item.Count),
+            Reading = counts.SingleOrDefault(item => item.Status == ReadingStatus.Reading)?.Count ?? 0,
+            Reviewed = counts.SingleOrDefault(item => item.Status == ReadingStatus.Reviewed)?.Count ?? 0
         });
     }
 

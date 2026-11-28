@@ -1,0 +1,48 @@
+@model EvidenceViewModel
+@{
+    ViewData["Title"] = "Find evidence";
+}
+
+<section class="dashboard-page page-shell">
+    <a class="back-link" asp-controller="Home" asp-action="UserHome">← Back to my library</a>
+    <header class="dashboard-heading">
+        <div>
+            <h1>Find evidence</h1>
+            <p>Search the indexed text of your papers. Open a result to read the page and save a note.</p>
+        </div>
+    </header>
+    <form asp-action="Evidence" method="get" class="research-filters">
+        <label>Word or exact phrase <input type="search" name="q" value="@Model.Query" minlength="2" maxlength="100" placeholder="e.g. sample size" required /></label>
+        <label>Collection
+            <select name="collection">
+                <option value="">All collections</option>
+                @foreach (var collection in Model.Collections)
+                {
+                    <option value="@collection" selected="@(Model.Collection == collection)">@collection</option>
+                }
+            </select>
+        </label>
+        <button class="button button-primary" type="submit">Search papers</button>
+    </form>
+    @if (Model.Query.Length >= 2)
+    {
+        @if (Model.Hits.Count == 0)
+        {
+            <div class="empty-state"><h2>No matching passages</h2><p>Try a shorter phrase or a different collection. Scanned pages without selectable text do not appear in results.</p></div>
+        }
+        else
+        {
+            <p class="search-result-count">Showing @Model.Hits.Count matching @(Model.Hits.Count == 1 ? "page" : "pages")@(Model.Hits.Count == 30 ? " (limit reached)" : "").</p>
+            <div class="research-results">
+                @foreach (var hit in Model.Hits)
+                {
+                    <article class="research-card">
+                        <span class="section-kicker">PDF page @hit.Page</span>
+                        <h2><a asp-controller="Pdf" asp-action="ExtractText" asp-route-id="@hit.PaperId" asp-route-page="@hit.Page">@hit.Title</a></h2>
+                        <p>@hit.Excerpt</p>
+                    </article>
+                }
+            </div>
+        }
+    }
+</section>

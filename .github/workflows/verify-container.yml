@@ -1,0 +1,55 @@
+name: Verify deployment container
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: atlas_test
+          POSTGRES_PASSWORD: atlas_test_only
+          POSTGRES_DB: atlas_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U atlas_test -d atlas_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build the deployment image
+        run: docker build --tag research-atlas-ci .
+      - name: Verify startup and public demo
+        run: |
+          docker run --detach --name atlas-ci --network host \
+            -e PORT=8080 \
+            -e Database__Provider=PostgreSQL \
+            -e 'ConnectionStrings__DefaultConnection=Host=localhost;Database=atlas_test;Username=atlas_test;Password=atlas_test_only' \
+            -e Hosting__ProxyTerminatesHttps=true \
+            -e BootstrapAdmin__Enabled=true \
+            -e BootstrapAdmin__Email=admin@example.test \
+            -e 'BootstrapAdmin__Password=AtlasLocalFixture2026!' \
+            research-atlas-ci
+          curl --retry 20 --retry-connrefused --retry-delay 2 --fail --silent --show-error \
+            http://localhost:8080/healthz
+          curl --fail --silent --show-error http://localhost:8080/Account/Login --output /tmp/atlas-login.html
+          grep -F 'Sign in to Research Atlas' /tmp/atlas-login.html
+          curl --fail --silent --show-error http://localhost:8080/demo/ --output /tmp/atlas-demo.html
+          grep -F 'Enter demo workspace' /tmp/atlas-demo.html
+      - name: Show application logs on failure
+        if: failure()
+        run: docker logs atlas-ci

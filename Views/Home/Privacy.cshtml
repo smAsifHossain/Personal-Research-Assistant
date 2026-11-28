@@ -7,7 +7,7 @@
     <div class="content-grid">
         <aside class="content-nav"><span>ON THIS PAGE</span><a href="#storage">Document storage</a><a href="#analysis">Text analysis</a><a href="#accounts">Account data</a><a href="#retention">Retention</a></aside>
         <div class="prose-content">
-            <section id="storage"><span>01</span><h2>Document storage</h2><p>New PDF uploads are kept outside the public web directory. A signed-in user must own a paper—or be an administrator—before the application will return that file.</p></section>
+            <section id="storage"><span>01</span><h2>Document storage</h2><p>New PDFs and their page index are stored in the workspace database. Owners and workspace administrators can access the original PDF. Research notes and notebook exports are visible only to their owner.</p></section>
             <section id="analysis"><span>02</span><h2>Text analysis</h2><p>Metadata, text, and keyword frequencies are extracted by the server using deterministic local code. The application does not require an external AI API.</p></section>
             <section id="accounts"><span>03</span><h2>Account data</h2><p>The workspace stores the name, email address, contact number, password hash, and access role required to operate your account. Passwords are managed by ASP.NET Core Identity and are never stored as plain text.</p></section>
             <section id="retention"><span>04</span><h2>Retention and deletion</h2><p>Members can remove their own papers. Administrators can remove papers or accounts; deleting an account also removes its library records and stored files.</p></section>

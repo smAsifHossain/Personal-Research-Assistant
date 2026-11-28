@@ -11,3 +11,11 @@ wwwroot/uploads
 *.suo
 *.tmp
 .env
+.local-runtime/
+.dotnet10-sdk/
+.dotnet-sdk/
+.dotnet-home/
+.nuget-packages/
+**/bin/
+**/obj/
+docs/assets/

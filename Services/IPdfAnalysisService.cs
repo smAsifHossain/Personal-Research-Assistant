@@ -3,6 +3,7 @@ namespace PersonalResearchAssistantV5.Services;
 public interface IPdfAnalysisService
 {
     PdfAnalysisResult Analyze(string filePath);
+    PdfAnalysisResult Analyze(byte[] content);
 }
 
 public sealed record PdfAnalysisResult(
@@ -12,4 +13,7 @@ public sealed record PdfAnalysisResult(
     string PublicationDate,
     IReadOnlyDictionary<string, int> Keywords,
     int PageCount,
-    bool WasTruncated);
+    bool WasTruncated,
+    IReadOnlyList<PdfPageText> Pages);
+
+public sealed record PdfPageText(int Number, string Text);

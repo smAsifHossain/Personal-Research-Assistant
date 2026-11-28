@@ -1,4 +1,3 @@
-using iText.Kernel.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -15,20 +14,20 @@ public sealed class PdfController : Controller
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IPdfStorageService _pdfStorage;
-    private readonly IPdfAnalysisService _pdfAnalysis;
+    private readonly ResearchLibrary _library;
     private readonly ILogger<PdfController> _logger;
 
     public PdfController(
         ApplicationDbContext context,
         UserManager<ApplicationUser> userManager,
         IPdfStorageService pdfStorage,
-        IPdfAnalysisService pdfAnalysis,
+        ResearchLibrary library,
         ILogger<PdfController> logger)
     {
         _context = context;
         _userManager = userManager;
         _pdfStorage = pdfStorage;
-        _pdfAnalysis = pdfAnalysis;
+        _library = library;
         _logger = logger;
     }
 
@@ -49,10 +48,10 @@ public sealed class PdfController : Controller
             return Challenge();
         }
 
-        PdfUploadResult upload;
         try
         {
-            upload = await _pdfStorage.SaveAsync(file, cancellationToken);
+            var paper = await _library.AddAsync(file, userId, cancellationToken);
+            return RedirectToAction(nameof(ExtractText), new { id = paper.Id });
         }
         catch (PdfUploadException exception)
         {
@@ -60,29 +59,10 @@ public sealed class PdfController : Controller
             return RedirectToAction("UserHome", "Home");
         }
 
-        var newPdf = new UserPdf
-        {
-            UserId = userId,
-            FileName = upload.OriginalFileName,
-            FilePath = upload.StoredFileName
-        };
-
-        try
-        {
-            _context.UserPdfs.Add(newPdf);
-            await _context.SaveChangesAsync(cancellationToken);
-        }
-        catch
-        {
-            _pdfStorage.Delete(upload.StoredFileName);
-            throw;
-        }
-
-        TempData["Success"] = $"{upload.OriginalFileName} was added to your library.";
-        return RedirectToAction("UserHome", "Home");
     }
 
     [HttpGet]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> Download(int id)
     {
         var pdf = await GetAccessiblePdfAsync(id);
@@ -91,6 +71,12 @@ public sealed class PdfController : Controller
             return NotFound();
         }
 
+        if (pdf.StoredInDatabase)
+        {
+            var bytes = await _context.PaperFiles.Where(file => file.PaperId == id)
+                .Select(file => file.Content).SingleOrDefaultAsync(HttpContext.RequestAborted);
+            return bytes is null ? NotFound() : File(bytes, "application/pdf", pdf.FileName, enableRangeProcessing: true);
+        }
         var path = _pdfStorage.ResolvePath(pdf.FilePath);
         if (path is null)
         {
@@ -102,7 +88,7 @@ public sealed class PdfController : Controller
 
     [HttpGet]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public async Task<IActionResult> ExtractText(int id)
+    public async Task<IActionResult> ExtractText(int id, int? page, CancellationToken token)
     {
         var pdf = await GetAccessiblePdfAsync(id);
         if (pdf is null)
@@ -110,35 +96,53 @@ public sealed class PdfController : Controller
             return NotFound();
         }
 
-        var path = _pdfStorage.ResolvePath(pdf.FilePath);
-        if (path is null)
-        {
-            TempData["Error"] = "The stored PDF could not be found.";
-            return RedirectToDashboard();
-        }
+        if (page.HasValue && (page.Value < 1 || page.Value > (pdf.PageCount ?? 0)))
+            return NotFound();
 
-        try
+        var pages = await _context.PaperPages.AsNoTracking().Where(item => item.PaperId == id)
+            .OrderBy(item => item.Number).ToListAsync(token);
+        var visiblePages = page.HasValue ? pages.Where(item => item.Number == page.Value).ToList() : pages;
+        var owner = pdf.UserId == _userManager.GetUserId(User);
+        return View("~/Views/Home/ExtractedText.cshtml", new ExtractTextViewModel
         {
-            var analysis = _pdfAnalysis.Analyze(path);
-            return View("~/Views/Home/ExtractedText.cshtml", new ExtractTextViewModel
+            Paper = pdf,
+            ExtractedText = string.Join("\n\n", visiblePages.Select(item => $"Page {item.Number}\n{item.Text}")),
+            KeywordFrequency = PdfAnalysisService.ExtractKeywords(string.Join(" ", pages.Select(item => item.Text))),
+            TextPages = pages.Select(item => item.Number).ToList(),
+            SelectedPage = page,
+            CanEdit = owner && User.IsInRole(AppRoles.User),
+            IsAdminView = User.IsInRole(AppRoles.Admin),
+            Notes = owner ? await _context.ResearchNotes.AsNoTracking().Where(note => note.PaperId == id)
+                .OrderByDescending(note => note.Id).ToListAsync(token) : []
+        });
+    }
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.User)]
+    public async Task<IActionResult> IndexPaper(int id, CancellationToken token)
+    {
+        var userId = _userManager.GetUserId(User);
+        var paper = await _context.UserPdfs.SingleOrDefaultAsync(item => item.Id == id && item.UserId == userId, token);
+        if (paper is null)
+            return NotFound();
+        var path = _pdfStorage.ResolvePath(paper.FilePath);
+        if (paper.PageCount is not null)
+            return RedirectToAction(nameof(ExtractText), new { id });
+        if (path is null)
+            TempData["Error"] = "The original PDF could not be found. You can still edit its metadata or add notes.";
+        else
+        {
+            try
             {
-                FileName = pdf.FileName,
-                ExtractedText = analysis.Text,
-                Title = analysis.Title,
-                Author = analysis.Author,
-                PublicationDate = analysis.PublicationDate,
-                KeywordFrequency = analysis.Keywords,
-                PageCount = analysis.PageCount,
-                WasTruncated = analysis.WasTruncated,
-                IsAdminView = User.IsInRole(AppRoles.Admin)
-            });
+                await _library.IndexLegacyAsync(paper, path, token);
+                TempData["Success"] = "The paper text is ready to search.";
+            }
+            catch (PdfUploadException error)
+            {
+                TempData["Error"] = error.Message;
+            }
         }
-        catch (Exception exception) when (exception is PdfException or IOException)
-        {
-            _logger.LogWarning(exception, "Could not analyze PDF {PdfId}", id);
-            TempData["Error"] = "This PDF could not be read. It may be encrypted or damaged.";
-            return RedirectToDashboard();
-        }
+        return RedirectToAction(nameof(ExtractText), new { id });
     }
 
     [HttpPost]
@@ -200,7 +204,4 @@ public sealed class PdfController : Controller
         }
     }
 
-    private IActionResult RedirectToDashboard() => User.IsInRole(AppRoles.Admin)
-        ? RedirectToAction("AdminHome", "Home")
-        : RedirectToAction("UserHome", "Home");
 }

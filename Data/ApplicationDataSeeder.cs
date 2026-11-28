@@ -52,7 +52,7 @@ public sealed class ApplicationDataSeeder
         }
         catch (Exception exception)
         {
-            _logger.LogCritical(exception, "Database initialization failed. Check the MySQL connection and credentials.");
+            _logger.LogCritical(exception, "Database initialization failed for {Provider}. Check the connection and credentials.", _dbContext.Database.ProviderName);
             throw;
         }
     }
@@ -69,34 +69,40 @@ public sealed class ApplicationDataSeeder
         }
 
         var admin = await _userManager.FindByEmailAsync(email);
-        if (admin is null)
+        if (admin is not null)
         {
-            admin = new ApplicationUser
-            {
-                UserName = email,
-                Email = email,
-                EmailConfirmed = true,
-                Name = _configuration["BootstrapAdmin:Name"] ?? "Workspace administrator",
-                ContactNumber = _configuration["BootstrapAdmin:ContactNumber"] ?? "Not provided",
-                UserType = AppRoles.Admin
-            };
-
-            var createResult = await _userManager.CreateAsync(admin, password);
-            if (!createResult.Succeeded)
+            if (!await _userManager.IsInRoleAsync(admin, AppRoles.Admin))
             {
                 throw new InvalidOperationException(
-                    $"Could not create the bootstrap admin: {string.Join(", ", createResult.Errors.Select(error => error.Description))}");
+                    "The bootstrap email belongs to an existing non-admin account. Use a new email address for the bootstrap administrator.");
             }
+            return;
         }
 
-        if (!await _userManager.IsInRoleAsync(admin, AppRoles.Admin))
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+        admin = new ApplicationUser
         {
-            var roleResult = await _userManager.AddToRoleAsync(admin, AppRoles.Admin);
-            if (!roleResult.Succeeded)
-            {
-                throw new InvalidOperationException(
-                    $"Could not assign the admin role: {string.Join(", ", roleResult.Errors.Select(error => error.Description))}");
-            }
+            UserName = email,
+            Email = email,
+            EmailConfirmed = true,
+            Name = _configuration["BootstrapAdmin:Name"] ?? "Workspace administrator",
+            ContactNumber = _configuration["BootstrapAdmin:ContactNumber"] ?? "Not provided",
+            UserType = AppRoles.Admin
+        };
+
+        var createResult = await _userManager.CreateAsync(admin, password);
+        if (!createResult.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Could not create the bootstrap admin: {string.Join(", ", createResult.Errors.Select(error => error.Description))}");
         }
+
+        var roleResult = await _userManager.AddToRoleAsync(admin, AppRoles.Admin);
+        if (!roleResult.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Could not assign the admin role: {string.Join(", ", roleResult.Errors.Select(error => error.Description))}");
+        }
+        await transaction.CommitAsync();
     }
 }

@@ -2,12 +2,12 @@
 
 # Research Atlas
 
-**A full-stack research management platform for organizing papers, analyzing PDFs, and managing collaborative research workspaces.**
+**A full-stack personal research assistant for organizing papers, finding evidence, and keeping source-linked notes.**
 
-Research Atlas is an ASP.NET Core and MySQL application with secure accounts,
-approval-based access, role-aware dashboards, private PDF libraries, and local
-document analysis. It combines the complete research workflow—from account approval
-and document storage to extraction and library insights—in one application.
+Research Atlas is an ASP.NET Core application with private PDF libraries, page-level
+evidence search, reading queues, and research notes. Researchers can return to the
+passage behind a finding and export their notes for a literature review. Core
+research features run without an AI provider or paid API.
 
 <p>
   <a href="https://smasifhossain.github.io/Personal-Research-Assistant/"><img alt="Open the Research Atlas live demo" src="https://img.shields.io/badge/Live%20demo-Open-17634a?style=flat&amp;logo=githubpages&amp;logoColor=white&amp;labelColor=102d26"></a>
@@ -34,8 +34,8 @@ separate role-specific dashboard.
 
 The application is built as a conventional full-stack system: Razor views and
 ASP.NET Core MVC handle the web experience, Identity manages authentication and
-roles, Entity Framework Core persists data in MySQL, and private application
-storage holds uploaded PDFs for local iText analysis.
+roles, and Entity Framework Core stores the library in MySQL or PostgreSQL.
+PdfPig extracts text on the application server.
 
 The repository includes a populated demonstration workspace served by the ASP.NET
 application at `/demo/` and published at the link above for convenient product
@@ -67,22 +67,20 @@ the integrated `/demo/` workspace without creating a database user.
 
 ### Research library and document analysis
 
-- Private PDF storage outside the public web root with randomized stored names.
-- PDF signature, extension, and 20 MB size validation.
-- Local extraction of text, metadata, page count, and keyword frequency with iText.
+- Private PDF storage in the database, with compatibility for earlier disk uploads.
+- PDF signature, extension, and 20 MiB size validation with duplicate detection.
+- Page-level text indexing, metadata extraction, and keyword frequency with PdfPig.
 - Ownership-aware download, analysis, and deletion authorization.
-- Entity Framework Core migrations and MySQL persistence.
-- Docker Compose setup with persistent database and upload volumes.
+- Entity Framework Core migrations for MySQL and PostgreSQL.
+- Docker Compose setup for local development.
 
-### Research workspace experience
+### Personal research tools
 
-- Search across titles, authors, summaries, topics, and keywords.
-- Research-area filtering and reading-progress sorting.
-- Paper detail panels with summaries, methods, findings, and recurring concepts.
-- Collection insights for topic distribution, queue status, and common keywords.
-- Responsive desktop and mobile layouts with accessible controls and feedback.
-- An integrated presentation workspace with twelve detailed synthetic papers across
-  seven research areas and 1,746 represented pages.
+- Organize papers by collection and tags. Track unread, reading, and reviewed papers.
+- Search titles, authors, tags, DOIs, and notes. Find exact phrases across indexed
+  PDF pages and open any result at its source page.
+- Save notes with optional PDF page numbers and export a collection notebook in Markdown.
+- Edit citation metadata and download individual BibTeX records.
 
 ## How Research Atlas works
 
@@ -90,14 +88,9 @@ the integrated `/demo/` workspace without creating a database user.
    application. Identity validates and stores the account without assigning access.
 2. **Approve the researcher.** An administrator reviews the request and assigns the
    researcher role before the account can enter its dashboard.
-3. **Build a private library.** An approved researcher uploads validated PDFs. Files
-   receive randomized names and are stored outside the public web root.
-4. **Analyze documents locally.** iText extracts metadata, page count, searchable
-   text, and keyword frequency without sending the paper to an external AI service.
-5. **Enforce access rules.** Researchers can reach only their own documents, while
-   administrators receive workspace-level management capabilities.
-6. **Explore the workspace.** The product interface brings the library, reading
-   status, paper details, and collection-level patterns into one research view.
+3. **Build a private library.** Upload a PDF, organize it into a collection, and update its reading status.
+4. **Find evidence.** Search the indexed text and open a matching page to check the surrounding context.
+5. **Keep a record.** Save a page-linked note, then export a notebook or BibTeX citation for use in your writing.
 
 ### Demonstration workspace
 
@@ -141,16 +134,16 @@ ASP.NET Core MVC + Identity
   |
   +----> Registration, authentication, roles, and approval workflow
   +----> Razor dashboards and controllers
-  +----> Entity Framework Core --------------------> MySQL
-  +----> Private PDF storage ----------------------> App_Data/uploads
-  +----> Metadata, text, and keyword extraction ---> iText
+  +----> Entity Framework Core --------------------> MySQL or PostgreSQL
+  +----> Private PDFs, page text, and notes -------> Database
+  +----> Metadata and per-page text extraction ----> PdfPig
   +----> Demonstration workspace ------------------> /demo/
 ```
 
 The application server coordinates authentication, authorization, persistence, and
-document processing. MySQL stores account and library records, while PDF files stay
-in protected application storage rather than the public web root. The demonstration
-workspace reuses the same application design with synthetic browser data.
+document processing. New PDFs and their indexed pages are stored in the database.
+MySQL installations can still read earlier disk uploads. Open an older paper and
+choose **Index PDF** to make its text searchable.
 
 ## Run locally
 
@@ -221,15 +214,36 @@ runtime uploads.
 
 ## Deployment
 
-Research Atlas ships with a multi-stage `Dockerfile` and `compose.yml` for running
-the ASP.NET Core application and MySQL together. The application image uses a
-non-root runtime user, and named volumes preserve database records and private PDF
-uploads.
+The no-cost setup uses [Render Free](https://render.com/docs/free)
+to run the ASP.NET Core Docker image and [Neon Free PostgreSQL](https://neon.com/blog/neon-free-plan-1-gb-per-project)
+for accounts, PDFs, search text, and notes. One service and one database support a
+personal library or a small, approval-gated group.
 
-For production, provide strong credentials through the hosting platform's secret
-management system, terminate HTTPS at the application or reverse proxy, and attach
-persistent storage for MySQL and `App_Data/uploads`. The operator should also define
-backup, monitoring, retention, and incident-response policies.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FsmAsifHossain%2FPersonal-Research-Assistant)
+
+1. Create a Neon Free project and use its direct PostgreSQL connection.
+2. Open the Render deployment link and review the Free web service defined in
+   [`render.yaml`](render.yaml). Render supplies the port and checks `/healthz`.
+3. Provide the initial settings through the hosting dashboard. Use an email that
+   has not already registered with Research Atlas.
+
+   | Setting | Value |
+   | --- | --- |
+   | `ConnectionStrings__DefaultConnection` | Npgsql secret in the form `Host=…;Database=…;Username=…;Password=…;SSL Mode=VerifyFull` |
+   | `BootstrapAdmin__Enabled` | `true` for initial account creation |
+   | `BootstrapAdmin__Email`, `BootstrapAdmin__Password` | Private initial administrator credentials |
+
+4. Sign in as the administrator and approve your researcher account. Disable
+   bootstrapping after the administrator is created.
+
+The app runs database migrations at startup. PostgreSQL stores the cookie key ring
+and the library, so both survive container restarts. Use a single web instance to
+enforce the upload cap. Free tiers have quotas and cold starts. Keep Render on the
+Free instance with no payment method, keep Neon on the Free plan, and keep periodic
+exports. Redeploy manually from Render when you want to publish a new commit.
+
+Existing MySQL deployments can upgrade in place. Selecting PostgreSQL creates a
+separate database. To move an existing library, transfer the data separately.
 
 The repository additionally includes a GitHub Pages workflow that publishes the
 synthetic demonstration workspace from `docs/`. That workflow contains no private
@@ -259,10 +273,10 @@ dotnet test PersonalResearchAssistantV5.sln --configuration Release
 
 The xUnit suite verifies that:
 
-- Entity Framework migrations generate the expected MySQL schema without a live
+- Entity Framework migrations generate the expected MySQL and PostgreSQL schemas without a live
   database connection.
-- PDF analysis extracts metadata, text, page count, and keyword frequency.
-- Valid PDFs are stored outside the public web root with randomized filenames.
+- PDF analysis extracts metadata, preserves page numbers, and counts keyword frequency.
+- The legacy disk storage path remains outside the public web root for new writes by the local storage adapter.
 - Invalid file extensions and non-PDF signatures are rejected.
 
 ## Repository layout
@@ -276,7 +290,7 @@ Data/                         EF Core context, migrations, and startup seeding
 Models/                       Identity, PDF, role, and view models
 Services/                     Private PDF storage and local PDF analysis
 Views/                        Razor pages for the Research Atlas application
-App_Data/uploads/             Non-public runtime PDF storage
+App_Data/uploads/             Legacy private PDF uploads
 tests/                        xUnit migration, storage, and analysis tests
 Dockerfile                    Multi-stage, non-root ASP.NET image
 compose.yml                   Application, MySQL, and persistent volumes
@@ -285,8 +299,8 @@ compose.yml                   Application, MySQL, and persistent volumes
 ## Privacy and data boundaries
 
 The full application processes account information and uploaded research files.
-Uploaded PDFs are validated, renamed, stored outside the public web root, and
-authorized by ownership or administrator role before download or analysis. A
+Uploaded PDFs and their text are stored privately and require an authorized
+account for download or analysis. Notes and notebook exports are owner-only. A
 production deployment must publish its own privacy, retention, deletion, backup,
 and incident-response policies.
 
@@ -305,8 +319,8 @@ The hosted demonstration workspace:
   session ends.
 - The demonstration PDF interaction uses only the selected filename and performs no
   analysis.
-- Keyword frequency is deterministic local text processing, not AI or
-  semantic research analysis.
+- Evidence search matches words and exact phrases. The index covers up to 150
+  pages and one million extracted characters per PDF.
 - Encrypted, damaged, or image-only PDFs may not yield usable extracted text.
 - Production hosting, monitoring, backups, and data-retention controls for the
   server deployment are the operator's responsibility.

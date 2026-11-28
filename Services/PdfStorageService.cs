@@ -17,6 +17,26 @@ public sealed class PdfStorageService : IPdfStorageService
 
     public async Task<PdfUploadResult> SaveAsync(IFormFile file, CancellationToken cancellationToken = default)
     {
+        var originalFileName = await ValidateAsync(file, cancellationToken);
+        Directory.CreateDirectory(_uploadRoot);
+        var storedFileName = $"{Guid.NewGuid():N}.pdf";
+        var destination = Path.Combine(_uploadRoot, storedFileName);
+        try
+        {
+            await using var input = file.OpenReadStream();
+            await using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
+            await input.CopyToAsync(output, cancellationToken);
+        }
+        catch
+        {
+            File.Delete(destination);
+            throw;
+        }
+        return new PdfUploadResult(originalFileName, storedFileName, file.Length);
+    }
+
+    public static async Task<string> ValidateAsync(IFormFile file, CancellationToken cancellationToken)
+    {
         if (file.Length == 0)
         {
             throw new PdfUploadException("Choose a PDF that is not empty.");
@@ -24,7 +44,7 @@ public sealed class PdfStorageService : IPdfStorageService
 
         if (file.Length > MaxFileSizeBytes)
         {
-            throw new PdfUploadException("The PDF is larger than the 20 MB upload limit.");
+            throw new PdfUploadException("The PDF is larger than the 20 MiB upload limit.");
         }
 
         var originalFileName = SanitizeFileName(file.FileName);
@@ -43,34 +63,7 @@ public sealed class PdfStorageService : IPdfStorageService
             }
         }
 
-        Directory.CreateDirectory(_uploadRoot);
-
-        var storedFileName = $"{Guid.NewGuid():N}.pdf";
-        var destination = Path.Combine(_uploadRoot, storedFileName);
-
-        try
-        {
-            await using var input = file.OpenReadStream();
-            await using var output = new FileStream(
-                destination,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                81920,
-                FileOptions.Asynchronous | FileOptions.SequentialScan);
-            await input.CopyToAsync(output, cancellationToken);
-        }
-        catch
-        {
-            if (File.Exists(destination))
-            {
-                File.Delete(destination);
-            }
-
-            throw;
-        }
-
-        return new PdfUploadResult(originalFileName, storedFileName, file.Length);
+        return originalFileName.Length > 180 ? originalFileName[..176] + ".pdf" : originalFileName;
     }
 
     public string? ResolvePath(string storedPath)
@@ -80,7 +73,9 @@ public sealed class PdfStorageService : IPdfStorageService
             return null;
         }
 
-        var safeFileName = Path.GetFileName(storedPath);
+        var safeFileName = Path.GetFileName(storedPath.Replace('\\', '/'));
+        if (!string.Equals(Path.GetExtension(safeFileName), ".pdf", StringComparison.OrdinalIgnoreCase))
+            return null;
         var privatePath = Path.Combine(_uploadRoot, safeFileName);
         if (File.Exists(privatePath))
         {
@@ -88,16 +83,8 @@ public sealed class PdfStorageService : IPdfStorageService
         }
 
         // Compatibility with files created by earlier versions in wwwroot/uploads.
-        var legacyRoot = Path.GetFullPath(_environment.WebRootPath + Path.DirectorySeparatorChar);
-        var legacyRelativePath = storedPath
-            .TrimStart('/', '\\')
-            .Replace('/', Path.DirectorySeparatorChar)
-            .Replace('\\', Path.DirectorySeparatorChar);
-        var legacyPath = Path.GetFullPath(Path.Combine(legacyRoot, legacyRelativePath));
-
-        return legacyPath.StartsWith(legacyRoot, StringComparison.OrdinalIgnoreCase) && File.Exists(legacyPath)
-            ? legacyPath
-            : null;
+        var legacyPath = Path.Combine(_environment.WebRootPath, "uploads", safeFileName);
+        return File.Exists(legacyPath) ? legacyPath : null;
     }
 
     public void Delete(string storedPath)
@@ -111,14 +98,9 @@ public sealed class PdfStorageService : IPdfStorageService
 
     private static string SanitizeFileName(string fileName)
     {
-        var safeName = Path.GetFileName(fileName).Trim();
+        var safeName = Path.GetFileName(fileName.Replace('\\', '/')).Trim();
         safeName = string.Concat(safeName.Where(character => !char.IsControl(character)));
 
-        if (safeName.Length > 180)
-        {
-            safeName = safeName[..176] + ".pdf";
-        }
-
-        return string.IsNullOrWhiteSpace(safeName) ? "research-paper.pdf" : safeName;
+        return safeName;
     }
 }

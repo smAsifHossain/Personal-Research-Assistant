@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,8 +21,21 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 });
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseMySQL(connectionString));
+if (string.Equals(builder.Configuration["Database:Provider"], "PostgreSQL", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddDbContext<ApplicationDbContext, PostgresApplicationDbContext>(options =>
+        options.UseNpgsql(connectionString));
+    builder.Services.AddDataProtection().SetApplicationName("ResearchAtlas")
+        .PersistKeysToDbContext<ApplicationDbContext>();
+}
+else
+{
+    builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseMySQL(connectionString));
+}
+
+var port = builder.Configuration["PORT"];
+if (int.TryParse(port, out var listenPort) && listenPort is > 0 and <= 65535)
+    builder.WebHost.UseUrls($"http://0.0.0.0:{listenPort}");
 
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -44,6 +58,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = builder.Configuration.GetValue<bool>("Hosting:ProxyTerminatesHttps")
+        ? CookieSecurePolicy.Always
+        : CookieSecurePolicy.SameAsRequest;
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = true;
@@ -52,8 +69,20 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddScoped<ApplicationDataSeeder>();
 builder.Services.AddSingleton<IPdfStorageService, PdfStorageService>();
 builder.Services.AddSingleton<IPdfAnalysisService, PdfAnalysisService>();
+builder.Services.AddSingleton<PaperIngestionGate>();
+builder.Services.AddScoped<ResearchLibrary>();
 
 var app = builder.Build();
+
+// Enable only on a deployment whose ingress proxy owns the public HTTPS endpoint.
+if (builder.Configuration.GetValue<bool>("Hosting:ProxyTerminatesHttps"))
+{
+    app.Use((context, next) =>
+    {
+        context.Request.Scheme = "https";
+        return next();
+    });
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -83,10 +112,14 @@ if (Directory.Exists(demoRoot))
     });
 }
 
-app.UseStaticFiles();
+app.UseWhen(
+    context => !context.Request.Path.Value!.Replace('\\', '/').Split('/')
+        .Any(segment => string.Equals(segment.TrimEnd('.', ' '), "uploads", StringComparison.OrdinalIgnoreCase)),
+    branch => branch.UseStaticFiles());
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/healthz", () => Results.Ok("ok")).AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",
