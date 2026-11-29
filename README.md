@@ -6,18 +6,18 @@
 
 Organize papers, find passages across your library, and keep page-linked notes for your next literature review.
 
-<a href="https://research-atlas-69lq.onrender.com/"><img alt="Open Research Atlas" src="https://img.shields.io/badge/Research%20Atlas-Live%20app-17634a?style=flat&amp;labelColor=102d26"></a>
+<a href="https://smasifhossain.github.io/Personal-Research-Assistant/"><img alt="Open Research Atlas" src="https://img.shields.io/badge/Research%20Atlas-Open-17634a?style=flat&amp;labelColor=102d26"></a>
 <a href="https://github.com/smAsifHossain/Personal-Research-Assistant/actions/workflows/verify-container.yml"><img alt="Container verification" src="https://github.com/smAsifHossain/Personal-Research-Assistant/actions/workflows/verify-container.yml/badge.svg"></a>
 <a href="PersonalResearchAssistantV5.csproj"><img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512bd4?style=flat&amp;logo=dotnet"></a>
 
-[Open the app](https://research-atlas-69lq.onrender.com/) · [Try the sample workspace](https://research-atlas-69lq.onrender.com/demo/) · [Features](#features) · [Run locally](#run-locally) · [Deploy](#deploy-your-own-instance)
+[Open Research Atlas](https://smasifhossain.github.io/Personal-Research-Assistant/) · [Sign in](https://research-atlas-69lq.onrender.com/Account/Login) · [Features](#features) · [Run locally](#run-locally) · [Deploy](#deploy-your-own-instance)
 
 </div>
 
 ## Try Research Atlas
 
-- **Explore the sample library.** On the [live sign-in page](https://research-atlas-69lq.onrender.com/Account/Login), select **Use demo**, then **Sign in**. The demo account uses the public credentials `demo@researchatlas.app` and `ResearchDemo!`. Its synthetic library runs in your browser. It is also available through [GitHub Pages](https://smasifhossain.github.io/Personal-Research-Assistant/).
-- **Start a private library.** [Request access](https://research-atlas-69lq.onrender.com/Account/Register). After a workspace administrator approves your account, you can upload your own PDFs and save your work. The hosted app may take a minute to wake after inactivity.
+- **Explore the sample library.** Select **Try the demo** on the [Research Atlas website](https://smasifhossain.github.io/Personal-Research-Assistant/). The demo runs in your browser with 12 fictional papers. You can also select **Use demo** on the [hosted sign-in page](https://research-atlas-69lq.onrender.com/Account/Login).
+- **Start a private library.** Select **Request access** on the website to open the hosted account form. After a workspace administrator approves your account, sign in to upload PDFs and save your work. The hosted workspace may take a minute to wake after inactivity.
 
 ## Product walkthrough
 
@@ -59,9 +59,9 @@ A literature review can start with a collection, continue with a search such as 
 | Authentication | ASP.NET Core Identity with approval-gated researcher and administrator roles |
 | Persistence | Entity Framework Core with PostgreSQL or MySQL |
 | PDF processing | PdfPig for metadata, per-page text extraction, and keyword analysis |
-| Hosting | Render Free for the Docker app and Neon Free for PostgreSQL |
+| Hosting | GitHub Pages for the public website and demo, Render Free for the Docker app, and Neon Free for PostgreSQL |
 
-The database stores accounts, uploaded PDFs, page text, and research notes. Application authorization governs access to the files and notes. Startup applies the database migrations. The sample workspace uses browser-side data and can also run from GitHub Pages.
+The database stores accounts, uploaded PDFs, page text, and research notes. Application authorization governs access to the files and notes. Startup applies the database migrations. GitHub Pages serves the public entry page and sample workspace from `docs/`.
 
 ## Run locally
 

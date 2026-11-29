@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore Research Atlas, a full-stack workspace for organizing and analyzing research papers.">
+  <meta name="description" content="Organize research papers, search PDF passages by page, and keep source-linked notes with Research Atlas.">
   <meta name="theme-color" content="#153d35">
   <title>Research Atlas · Research Workspace</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -11,7 +11,7 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#workspace-access">Skip to content</a>
 
   <main class="login-view" id="login-view">
     <section class="login-story" aria-labelledby="demo-title">
@@ -24,9 +24,9 @@
         </a>
 
         <div class="story-copy">
-          <span class="eyebrow eyebrow-light">Interactive product preview</span>
-          <h1 id="demo-title">A research library you can explore, not just imagine.</h1>
-          <p>Step into a populated workspace, inspect synthetic papers, filter a literature collection, and see how local analysis is presented.</p>
+          <span class="eyebrow eyebrow-light">Personal research assistant</span>
+          <h1 id="demo-title">Organize your papers. Find the evidence.</h1>
+          <p>Build a private PDF library, search for passages across papers, and keep notes linked to the pages that support them.</p>
         </div>
 
         <div class="story-preview" aria-label="Preview of the demo workspace">
@@ -34,49 +34,30 @@
           <div class="preview-metrics">
             <div><small>Sample papers</small><strong>12</strong></div>
             <div><small>Research areas</small><strong>7</strong></div>
-            <div><small>Pages indexed</small><strong>1,746</strong></div>
+            <div><small>Sample pages</small><strong>1,746</strong></div>
           </div>
           <div class="preview-paper preview-paper-featured"><span>ML</span><div><strong>Reliable RAG for Scholarly Work</strong><small>AI systems · analyzed</small></div><b>84%</b></div>
           <div class="preview-paper"><span>CV</span><div><strong>Domain Adaptation for Damage Assessment</strong><small>Computer vision · reviewed</small></div><b>71%</b></div>
           <div class="preview-paper"><span>SE</span><div><strong>Human-in-the-Loop Evidence Synthesis</strong><small>Research methods · reading</small></div><b>46%</b></div>
         </div>
 
-        <p class="story-note">Synthetic records only. No personal information or uploaded files are sent anywhere.</p>
       </div>
     </section>
 
-    <section class="login-panel" aria-labelledby="login-title">
+    <section class="login-panel" id="workspace-access" tabindex="-1" aria-labelledby="login-title">
       <div class="login-card">
-        <span class="demo-pill">Frontend demo</span>
-        <h2 id="login-title">Open the sample workspace</h2>
-        <p class="login-intro">Use the public demo account below. This sign-in is a presentation interaction, not real authentication.</p>
+        <h2 id="login-title">Open your workspace</h2>
+        <p class="login-intro">Sign in to your private library or request a researcher account. Account access opens on the hosted Research Atlas app.</p>
+        <nav class="workspace-actions" aria-label="Private workspace">
+          <a class="button button-primary button-full" data-workspace-link href="https://research-atlas-69lq.onrender.com/Account/Login">Sign in</a>
+          <a class="button button-secondary button-full" data-workspace-link href="https://research-atlas-69lq.onrender.com/Account/Register">Request access</a>
+        </nav>
 
-        <div class="credential-card">
-          <div><span>Email</span><code>demo@researchatlas.app</code></div>
-          <button type="button" data-copy="demo@researchatlas.app" aria-label="Copy demo email">Copy</button>
-          <div><span>Password</span><code>ResearchDemo!</code></div>
-          <button type="button" data-copy="ResearchDemo!" aria-label="Copy demo password">Copy</button>
-        </div>
-
-        <form id="login-form" class="login-form" novalidate>
-          <label>
-            <span>Email address</span>
-            <input id="email" name="email" type="email" value="demo@researchatlas.app" autocomplete="username" required>
-          </label>
-          <label>
-            <span>Password</span>
-            <span class="password-wrap">
-              <input id="password" name="password" type="password" value="ResearchDemo!" autocomplete="current-password" required>
-              <button type="button" id="password-toggle" class="text-button" aria-label="Show password">Show</button>
-            </span>
-          </label>
-          <p class="form-error" id="login-error" role="alert" aria-live="polite"></p>
-          <button class="button button-primary button-full" type="submit">Enter demo workspace</button>
-        </form>
-
-        <div class="login-divider"><span>About access</span></div>
-        <button class="button button-secondary button-full" type="button" data-open-dialog="access-dialog">Requesting a real workspace</button>
-        <p class="privacy-line"><span aria-hidden="true">◇</span> Runs entirely in this browser · resets automatically</p>
+        <section class="demo-entry" aria-labelledby="demo-entry-title">
+          <h3 id="demo-entry-title">Explore the sample library</h3>
+          <p>Browse 12 fictional papers, inspect sample analysis, and try the reading queue in your browser.</p>
+          <button class="button button-secondary button-full" id="open-demo" type="button">Try the demo</button>
+        </section>
       </div>
     </section>
   </main>
@@ -118,11 +99,11 @@
 
       <div class="demo-banner" role="note">
         <span class="banner-icon" aria-hidden="true">i</span>
-        <p><strong>You are viewing a public frontend prototype.</strong> All papers and analysis are synthetic; interactions stay in this tab.</p>
-        <button type="button" data-open-dialog="access-dialog">Learn more</button>
+        <p><strong>Sample workspace.</strong> The papers and analysis are fictional. Changes last for this visit.</p>
+        <button type="button" data-open-dialog="access-dialog">Private workspace</button>
       </div>
 
-      <main class="workspace" id="main-content">
+      <main class="workspace" id="main-content" tabindex="-1">
         <section class="view-panel is-visible" id="library-view" data-panel="library" aria-labelledby="library-heading">
           <header class="page-heading">
             <div><span class="eyebrow">Research workspace</span><h1 id="library-heading">Good to see you, Alex.</h1><p>Continue your reading queue or explore recurring concepts across the sample library.</p></div>
@@ -165,7 +146,7 @@
         </section>
 
         <section class="view-panel" id="insights-view" data-panel="insights" aria-labelledby="insights-heading" hidden>
-          <header class="page-heading"><div><span class="eyebrow">Library intelligence</span><h1 id="insights-heading">Patterns across the reading list.</h1><p>A browser-rendered overview of the synthetic dataset—not an AI-generated research conclusion.</p></div></header>
+          <header class="page-heading"><div><span class="eyebrow">Library intelligence</span><h1 id="insights-heading">Patterns across the reading list.</h1><p>Explore topics and reading progress across the sample library.</p></div></header>
           <div class="insight-layout">
             <article class="insight-card insight-card-wide"><span class="section-label">TOPIC COVERAGE</span><h2>Research areas in this library</h2><div class="topic-bars" id="topic-bars"></div></article>
             <article class="insight-card"><span class="section-label">READING STATUS</span><h2>Queue health</h2><div class="donut-wrap"><div class="donut" id="reading-donut"><span><strong id="reviewed-count">0</strong><small>reviewed</small></span></div><ul id="status-legend"></ul></div></article>
@@ -175,17 +156,17 @@
         </section>
 
         <section class="view-panel" id="guide-view" data-panel="guide" aria-labelledby="guide-heading" hidden>
-          <header class="page-heading"><div><span class="eyebrow">Product guide</span><h1 id="guide-heading">A convincing demo, with honest boundaries.</h1><p>This GitHub Pages version is designed to communicate the product without operating a server or collecting research data.</p></div></header>
+          <header class="page-heading"><div><span class="eyebrow">Product guide</span><h1 id="guide-heading">Get to know Research Atlas.</h1><p>Try a reading workflow with sample papers, then sign in to build your own library.</p></div></header>
           <div class="guide-grid">
             <article class="guide-card guide-card-dark"><span>01</span><h2>Explore the library</h2><p>Search twelve synthetic papers, filter by field, sort the reading queue, and inspect detailed analysis views.</p></article>
             <article class="guide-card"><span>02</span><h2>Try an upload</h2><p>Select a PDF to add its filename to this tab. The file is never uploaded, read, or stored.</p></article>
             <article class="guide-card"><span>03</span><h2>Review insights</h2><p>See topic distribution and recurring keywords calculated from the bundled demo records.</p></article>
           </div>
-          <section class="boundary-card"><div><span class="section-label">FRONTEND-ONLY BOUNDARIES</span><h2>What the public demo deliberately does not do</h2></div><ul><li>No real user accounts or secure authentication</li><li>No database, server, or permanent storage</li><li>No PDF text extraction in the hosted demo</li><li>No AI, semantic search, or external paper discovery</li><li>No collection of access requests or personal information</li></ul></section>
+          <section class="boundary-card"><h2>Start your own library</h2><p>With an approved account you can upload PDFs, search their text, keep page-linked notes, and export citations. <button class="text-link" type="button" data-open-dialog="access-dialog">Open private workspace options</button></p></section>
         </section>
       </main>
 
-      <footer class="app-footer"><span>Research Atlas frontend demo</span><a href="https://github.com/smAsifHossain/Personal-Research-Assistant" target="_blank" rel="noreferrer">View source on GitHub</a></footer>
+      <footer class="app-footer"><span>Research Atlas sample workspace</span><a href="https://github.com/smAsifHossain/Personal-Research-Assistant" target="_blank" rel="noreferrer">View source on GitHub</a></footer>
     </div>
   </div>
 
@@ -209,9 +190,12 @@
   </dialog>
 
   <dialog class="modal modal-small" id="access-dialog" aria-labelledby="access-title">
-    <div class="modal-header"><div><span class="section-label">PUBLIC PREVIEW</span><h2 id="access-title">No data requests are collected here</h2></div><button class="modal-close" type="button" data-close-dialog aria-label="Close information dialog">×</button></div>
-    <p>This GitHub Pages deployment is a frontend showcase. It has no registration database and does not accept personal details or research files.</p>
-    <div class="access-options"><a class="button button-primary button-full" href="https://github.com/smAsifHossain/Personal-Research-Assistant/issues" target="_blank" rel="noreferrer">Contact through GitHub Issues</a><button class="button button-secondary button-full" type="button" data-close-dialog>Continue exploring demo</button></div>
+    <div class="modal-header"><h2 id="access-title">Open your private workspace</h2><button class="modal-close" type="button" data-close-dialog aria-label="Close workspace options">×</button></div>
+    <p>Sign in on the hosted Research Atlas app. A workspace administrator reviews new account requests.</p>
+    <nav class="access-options" aria-label="Private workspace">
+      <a class="button button-primary button-full" data-workspace-link href="https://research-atlas-69lq.onrender.com/Account/Login">Sign in</a>
+      <a class="button button-secondary button-full" data-workspace-link href="https://research-atlas-69lq.onrender.com/Account/Register">Request access</a>
+    </nav>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-message"></span><button type="button" id="toast-close" aria-label="Dismiss notification">×</button></div>

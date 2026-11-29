@@ -1,9 +1,6 @@
 (() => {
   "use strict";
 
-  const demoEmail = "demo@researchatlas.app";
-  const demoPassword = "ResearchDemo!";
-
   const samplePapers = [
     {
       id: 1,
@@ -190,10 +187,11 @@
   let papers = samplePapers.map((paper) => ({ ...paper, keywords: [...paper.keywords] }));
   let toastTimer;
 
-  const loginView = document.querySelector("#login-view");
+  const landingView = document.querySelector("#login-view");
   const appView = document.querySelector("#app-view");
-  const loginForm = document.querySelector("#login-form");
-  const loginError = document.querySelector("#login-error");
+  const demoButton = document.querySelector("#open-demo");
+  const skipLink = document.querySelector(".skip-link");
+  const hostedByApp = /^\/demo(?:\/index\.html|\/)?$/i.test(window.location.pathname);
   const searchInput = document.querySelector("#paper-search");
   const topicFilter = document.querySelector("#topic-filter");
   const sortSelect = document.querySelector("#paper-sort");
@@ -213,16 +211,16 @@
       .replaceAll("'", "&#039;");
   }
 
-  function setSignedIn(signedIn) {
-    loginView.hidden = signedIn;
-    appView.hidden = !signedIn;
+  function setDemoOpen(isOpen) {
+    landingView.hidden = isOpen;
+    appView.hidden = !isOpen;
+    skipLink.href = isOpen ? "#main-content" : "#workspace-access";
     try {
-      if (signedIn) sessionStorage.setItem("research-atlas-demo", "open");
+      if (isOpen) sessionStorage.setItem("research-atlas-demo", "open");
       else sessionStorage.removeItem("research-atlas-demo");
     } catch { /* Storage can be unavailable in strict browsing modes. */ }
-    if (signedIn) {
+    if (isOpen) {
       renderAll();
-      document.querySelector("#main-content")?.focus({ preventScroll: true });
     }
   }
 
@@ -373,36 +371,17 @@
     menuButton.setAttribute("aria-expanded", "false");
   }
 
-  loginForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const email = document.querySelector("#email").value.trim().toLocaleLowerCase();
-    const password = document.querySelector("#password").value;
-    if (email !== demoEmail || password !== demoPassword) {
-      loginError.textContent = "Use the public demo credentials shown above.";
-      return;
-    }
-    loginError.textContent = "";
-    setSignedIn(true);
+  demoButton.addEventListener("click", () => {
+    setDemoOpen(true);
+    window.scrollTo(0, 0);
+    document.querySelector("#main-content").focus({ preventScroll: true });
   });
 
-  document.querySelector("#password-toggle").addEventListener("click", (event) => {
-    const input = document.querySelector("#password");
-    const show = input.type === "password";
-    input.type = show ? "text" : "password";
-    event.currentTarget.textContent = show ? "Hide" : "Show";
-    event.currentTarget.setAttribute("aria-label", show ? "Hide password" : "Show password");
-  });
-
-  document.querySelectorAll("[data-copy]").forEach((button) => {
-    button.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(button.dataset.copy);
-        showToast("Copied to clipboard.");
-      } catch {
-        showToast("Copy is unavailable here; select the text manually.");
-      }
+  if (hostedByApp) {
+    document.querySelectorAll("[data-workspace-link]").forEach((link) => {
+      link.href = new URL(link.href).pathname;
     });
-  });
+  }
 
   document.addEventListener("click", (event) => {
     const paperButton = event.target.closest("[data-paper-id]");
@@ -434,13 +413,13 @@
   document.querySelector("#sidebar-scrim").addEventListener("click", closeSidebar);
 
   document.querySelector("#logout-button").addEventListener("click", () => {
-    setSignedIn(false);
-    if (/\/demo\/?$/i.test(window.location.pathname)) {
+    setDemoOpen(false);
+    if (hostedByApp) {
       window.location.assign("/Account/Login");
       return;
     }
     switchView("library");
-    window.scrollTo({ top: 0, behavior: "auto" });
+    demoButton.focus();
   });
 
   document.querySelector("#reset-button").addEventListener("click", () => {
@@ -504,5 +483,5 @@
   let resumeDemo = openedFromMainLogin;
   try { resumeDemo = sessionStorage.getItem("research-atlas-demo") === "open"; } catch { /* Ignore blocked storage. */ }
   if (openedFromMainLogin) resumeDemo = true;
-  setSignedIn(resumeDemo);
+  setDemoOpen(resumeDemo);
 })();
